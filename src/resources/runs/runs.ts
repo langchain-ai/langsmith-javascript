@@ -209,6 +209,12 @@ export interface Run {
   inputs_preview?: string;
 
   /**
+   * `inserted_at` is the server processing time of the run's stored data, when
+   * available.
+   */
+  inserted_at?: string;
+
+  /**
    * `is_in_dataset` is true when this run is linked to a dataset example.
    */
   is_in_dataset?: boolean;
@@ -744,7 +750,8 @@ export type RunSelectField =
   | 'LAST_QUEUED_AT'
   | 'SHARE_URL'
   | 'FEEDBACK_STATS'
-  | 'LS_USER_ID';
+  | 'LS_USER_ID'
+  | 'INSERTED_AT';
 
 /**
  * Query params for run stats.
@@ -1092,6 +1099,7 @@ export interface RunRetrieveV2Params {
     | 'SHARE_URL'
     | 'FEEDBACK_STATS'
     | 'LS_USER_ID'
+    | 'INSERTED_AT'
   >;
 
   /**

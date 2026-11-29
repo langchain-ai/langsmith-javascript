@@ -225,6 +225,7 @@ export interface TraceListRunsParams {
     | 'SHARE_URL'
     | 'FEEDBACK_STATS'
     | 'LS_USER_ID'
+    | 'INSERTED_AT'
   >;
 
   /**
