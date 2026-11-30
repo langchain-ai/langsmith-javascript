@@ -98,6 +98,12 @@ export interface FileEntry {
   content: string;
 
   type: 'file';
+
+  /**
+   * base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+   * utf-8 for text.
+   */
+  encoding?: 'utf-8' | 'base64';
 }
 
 export interface DirectoryListResponse {
