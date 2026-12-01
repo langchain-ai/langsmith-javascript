@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.2](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.1...v0.14.2) (2026-12-01)
+
+
+### Features
+
+* **annotation-queues:** add open and waiting_on_others item lists ([4cfa50e](https://github.com/langchain-ai/langsmith-javascript/commit/4cfa50e7d3e518b46581047cfd597e9f3efe309c))
+* Context Hub stores binary and large files, and Git mirrors ([f431163](https://github.com/langchain-ai/langsmith-javascript/commit/f431163677e3eca7cd98fd13966600ee30f84d5b))
+* **evaluators:** add a trajectory evaluator type for raven-1 ([e4a6cfe](https://github.com/langchain-ai/langsmith-javascript/commit/e4a6cfe88172e8477b7a48e20a8d90823191d9e3))
+* **js:** trace MCP clients and servers ([27bb781](https://github.com/langchain-ai/langsmith-javascript/commit/27bb7814ccba111b96ee8a2a4e216c25e4500485))
+
+
+### Bug Fixes
+
+* gate sandbox nested virtualization behind an entitlement ([05893fa](https://github.com/langchain-ai/langsmith-javascript/commit/05893faeeddfe9ab4eb923a8de09ac7cedba3e7d))
+
 ## [0.14.1](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.0...v0.14.1) (2026-11-29)
 
 
