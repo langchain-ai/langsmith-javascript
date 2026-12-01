@@ -376,7 +376,7 @@ export interface OnlineEvaluatorSpendGroup {
   total_trace_count?: number;
 }
 
-export type OnlineEvaluatorType = 'llm' | 'code' | 'decision_model';
+export type OnlineEvaluatorType = 'llm' | 'code' | 'decision_model' | 'trajectory';
 
 export interface OnlineLlmEvaluator {
   annotation_queue_id?: string;
@@ -632,8 +632,8 @@ export interface OnlineEvaluatorSpendParams {
   tag_value_id?: Array<string>;
 
   /**
-   * Filter grouped results by evaluator type: 'llm', 'code' or 'decision_model'.
-   * Only valid with group_by.
+   * Filter grouped results by evaluator type: 'llm', 'code', 'decision_model' or
+   * 'trajectory'. Only valid with group_by.
    */
   type?: string;
 }
