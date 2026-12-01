@@ -105,6 +105,13 @@ export interface SnapshotCreateParams {
    */
   labels?: { [key: string]: string };
 
+  /**
+   * NestedVirtualization, when true, makes sandboxes created from this snapshot ask
+   * to run virtual machines of their own, unless their create request says
+   * otherwise. Default false.
+   */
+  nested_virtualization?: boolean;
+
   registry_id?: string;
 
   /**

@@ -33,6 +33,7 @@ describe('resource snapshots', () => {
       name: 'name',
       description: 'description',
       labels: { foo: 'string' },
+      nested_virtualization: true,
       registry_id: 'registry_id',
       run_config: {
         env_vars: { foo: 'string' },

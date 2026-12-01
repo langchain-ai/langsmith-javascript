@@ -1212,6 +1212,13 @@ export interface SandboxResponse {
   name?: string;
 
   /**
+   * NestedVirtualization reports whether the sandbox asked to run virtual machines
+   * of its own. It takes effect only while its organization has nested
+   * virtualization enabled, from the sandbox's next start.
+   */
+  nested_virtualization?: boolean;
+
+  /**
    * Persistent reports whether the sandbox keeps its filesystem across stops. When
    * false, its writes are discarded whenever it stops and it is not charged for
    * storage.
@@ -1393,6 +1400,13 @@ export interface SnapshotResponse {
   mount_config?: SandboxMountConfig;
 
   name?: string;
+
+  /**
+   * NestedVirtualization reports whether sandboxes created from this snapshot ask to
+   * run virtual machines of their own when their create request leaves it unset. A
+   * snapshot captured from a sandbox takes that sandbox's setting.
+   */
+  nested_virtualization?: boolean;
 
   /**
    * The proxy_config sandboxes created from this snapshot start with when their
