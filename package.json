@@ -53,6 +53,7 @@
     "@langchain/core": "^0.3.72",
     "@langchain/langgraph": "^0.3.6",
     "@langchain/openai": "^0.6.17",
+    "@modelcontextprotocol/sdk": "1.32.0",
     "@openai/agents": "^0.21.0",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/auto-instrumentations-node": "^0.80.0",
@@ -102,7 +103,7 @@
     "brace-expansion@<1.1.21": "1.1.21",
     "brace-expansion@>=2.0.0 <2.1.7": "2.1.7",
     "source-map-js": "1.2.2",
-    "@modelcontextprotocol/sdk": "1.32.0",
+    "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk",
     "handlebars": "4.7.10",
     "smol-toml": "1.9.0",
     "brace-expansion@>=3.0.0 <3.0.9": "3.0.9",
@@ -207,6 +208,7 @@
     "LangChain"
   ],
   "peerDependencies": {
+    "@modelcontextprotocol/sdk": "*",
     "@opentelemetry/api": "*",
     "@opentelemetry/exporter-trace-otlp-proto": "*",
     "@opentelemetry/sdk-trace-base": "*",
@@ -214,6 +216,9 @@
     "ws": ">=7"
   },
   "peerDependenciesMeta": {
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    },
     "openai": {
       "optional": true
     },

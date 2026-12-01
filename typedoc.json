@@ -31,6 +31,7 @@
     "src/lib/wrappers/anthropic.ts",
     "src/lib/wrappers/openai.ts",
     "src/lib/wrappers/gemini.ts",
+    "src/lib/wrappers/mcp.ts",
     "src/lib/wrappers/openai_agents.ts",
     "src/lib/singletons/traceable.ts",
     "src/lib/utils/jestlike/index.ts",
