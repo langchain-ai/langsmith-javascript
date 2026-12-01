@@ -407,6 +407,24 @@ Methods:
 - <code title="delete /api/v1/prompt-webhooks/{webhook_id}">client.promptWebhooks.<a href="./src/resources/prompt-webhooks.ts">delete</a>(webhookID) -> void</code>
 - <code title="post /api/v1/prompt-webhooks/test">client.promptWebhooks.<a href="./src/resources/prompt-webhooks.ts">test</a>({ ...params }) -> PromptWebhookTestResponse</code>
 
+# DataPlanes
+
+Types:
+
+- <code><a href="./src/resources/data-planes.ts">AwsDataPlaneCreateRequest</a></code>
+- <code><a href="./src/resources/data-planes.ts">AzureDataPlaneCreateRequest</a></code>
+- <code><a href="./src/resources/data-planes.ts">DataPlane</a></code>
+- <code><a href="./src/resources/data-planes.ts">GcpDataPlaneCreateRequest</a></code>
+- <code><a href="./src/resources/data-planes.ts">DataPlaneListResponse</a></code>
+
+Methods:
+
+- <code title="post /orgs/current/data-planes">client.dataPlanes.<a href="./src/resources/data-planes.ts">create</a>({ ...params }) -> DataPlane</code>
+- <code title="get /orgs/current/data-planes/{id}">client.dataPlanes.<a href="./src/resources/data-planes.ts">retrieve</a>(id) -> DataPlane</code>
+- <code title="patch /orgs/current/data-planes/{id}">client.dataPlanes.<a href="./src/resources/data-planes.ts">update</a>(id, { ...params }) -> DataPlane</code>
+- <code title="get /orgs/current/data-planes">client.dataPlanes.<a href="./src/resources/data-planes.ts">list</a>({ ...params }) -> DataPlaneListResponse</code>
+- <code title="delete /orgs/current/data-planes/{id}">client.dataPlanes.<a href="./src/resources/data-planes.ts">delete</a>(id) -> DataPlane</code>
+
 # Info
 
 Types:

@@ -48,6 +48,17 @@ export {
   type CommitWithLookupsOffsetPaginationCommits,
 } from './commits';
 export {
+  DataPlanes,
+  type AwsDataPlaneCreateRequest,
+  type AzureDataPlaneCreateRequest,
+  type DataPlane,
+  type GcpDataPlaneCreateRequest,
+  type DataPlaneListResponse,
+  type DataPlaneCreateParams,
+  type DataPlaneUpdateParams,
+  type DataPlaneListParams,
+} from './data-planes';
+export {
   Datasets,
   type DataType,
   type Dataset,

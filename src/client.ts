@@ -61,6 +61,17 @@ import {
   Commits,
 } from './resources/commits';
 import {
+  AwsDataPlaneCreateRequest,
+  AzureDataPlaneCreateRequest,
+  DataPlane,
+  DataPlaneCreateParams,
+  DataPlaneListParams,
+  DataPlaneListResponse,
+  DataPlaneUpdateParams,
+  DataPlanes,
+  GcpDataPlaneCreateRequest,
+} from './resources/data-planes';
+import {
   CodeEvaluatorTopLevel,
   Evaluator,
   EvaluatorCreateDecisionModelParams,
@@ -1055,6 +1066,7 @@ export class Langsmith {
   public: API.Public = new API.Public(this);
   annotationQueues: API.AnnotationQueues = new API.AnnotationQueues(this);
   promptWebhooks: API.PromptWebhooks = new API.PromptWebhooks(this);
+  dataPlanes: API.DataPlanes = new API.DataPlanes(this);
   info: API.Info = new API.Info(this);
   workspaceSecrets: API.WorkspaceSecrets = new API.WorkspaceSecrets(this);
   workspaceTags: API.WorkspaceTags = new API.WorkspaceTags(this);
@@ -1079,6 +1091,7 @@ Langsmith.OnlineEvaluators = OnlineEvaluators;
 Langsmith.Public = Public;
 Langsmith.AnnotationQueues = AnnotationQueues;
 Langsmith.PromptWebhooks = PromptWebhooks;
+Langsmith.DataPlanes = DataPlanes;
 Langsmith.Info = Info;
 Langsmith.WorkspaceSecrets = WorkspaceSecrets;
 Langsmith.WorkspaceTags = WorkspaceTags;
@@ -1330,6 +1343,18 @@ export declare namespace Langsmith {
     type PromptWebhookCreateParams as PromptWebhookCreateParams,
     type PromptWebhookUpdateParams as PromptWebhookUpdateParams,
     type PromptWebhookTestParams as PromptWebhookTestParams,
+  };
+
+  export {
+    DataPlanes as DataPlanes,
+    type AwsDataPlaneCreateRequest as AwsDataPlaneCreateRequest,
+    type AzureDataPlaneCreateRequest as AzureDataPlaneCreateRequest,
+    type DataPlane as DataPlane,
+    type GcpDataPlaneCreateRequest as GcpDataPlaneCreateRequest,
+    type DataPlaneListResponse as DataPlaneListResponse,
+    type DataPlaneCreateParams as DataPlaneCreateParams,
+    type DataPlaneUpdateParams as DataPlaneUpdateParams,
+    type DataPlaneListParams as DataPlaneListParams,
   };
 
   export { Info as Info, type InfoListResponse as InfoListResponse };
