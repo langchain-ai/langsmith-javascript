@@ -44,7 +44,7 @@ describe('resource items', () => {
 
   // Mock server tests are disabled
   test.skip('list: only required params', async () => {
-    const responsePromise = client.annotationQueues.items.list('queue_id', { status: 'needs_my_review' });
+    const responsePromise = client.annotationQueues.items.list('queue_id', { status: 'open' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -57,7 +57,7 @@ describe('resource items', () => {
   // Mock server tests are disabled
   test.skip('list: required and optional params', async () => {
     const response = await client.annotationQueues.items.list('queue_id', {
-      status: 'needs_my_review',
+      status: 'open',
       agreement: 'disagreed',
       cursor: 'cursor',
       direction: 'forward',
