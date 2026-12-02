@@ -72,7 +72,7 @@ export class Items extends APIResource {
   /**
    * Remove the final for one rubric key. The key's answer goes back to the
    * reviewers' majority, or null when they disagreed. Clearing a key that has no
-   * final succeeds.
+   * final succeeds. Also deletes the item's {key}.final feedback.
    */
   clearFinal(key: string, params: ItemClearFinalParams, options?: RequestOptions): APIPromise<void> {
     const { queue_id, item_id } = params;
@@ -170,7 +170,8 @@ export class Items extends APIResource {
    * Set the answer downstream uses for one rubric key when the item's reviewers
    * disagreed. A key that already has a final can be changed even after reviewers
    * come to agree. Multi-select keys take a list of category labels in values.
-   * final_set_by is empty for API key callers.
+   * final_set_by is empty for API key callers. The final is also saved as feedback
+   * with the key {key}.final, on the item's run or its thread's latest run.
    */
   setFinal(
     key: string,
