@@ -1268,7 +1268,12 @@ test("Test pull prompt include model", async () => {
     const pulledPrompt = await client._pullPrompt(promptName, {
       includeModel: true,
     });
-    const rs: RunnableSequence = await load(pulledPrompt);
+    const rs: RunnableSequence = await load(
+      pulledPrompt,
+      { OPENAI_API_KEY: openaiKey },
+      {},
+      { chat_models__openai: { ChatOpenAI } },
+    );
     expect(rs).toBeDefined();
     expect(rs).toBeInstanceOf(RunnableSequence);
   } catch (error: any) {

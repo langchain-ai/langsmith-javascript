@@ -1,5 +1,9 @@
 import { BaseMessage, HumanMessage } from "@langchain/core/messages";
-import { RunnableConfig, RunnableLambda } from "@langchain/core/runnables";
+import {
+  Runnable,
+  RunnableConfig,
+  RunnableLambda,
+} from "@langchain/core/runnables";
 import { LangChainTracer } from "@langchain/core/tracers/tracer_langchain";
 import { MessageGraph } from "@langchain/langgraph";
 import { v4 as uuidv4 } from "../utils/uuid/src/index.js";
@@ -47,7 +51,10 @@ requiresV2.test(
       .addEdge("agent", "action")
       .addEdge("action", "__end__");
 
-    const app = workflow.compile();
+    const app = workflow.compile() as unknown as Runnable<
+      BaseMessage[],
+      BaseMessage[]
+    >;
     const tracer = new LangChainTracer({ projectName });
     const client = new Client({
       callerOptions: { maxRetries: 3 },
