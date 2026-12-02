@@ -570,6 +570,32 @@ Methods:
 - <code title="get /api/v2/sandboxes/usage/costs">client.sandboxes.<a href="./src/resources/sandboxes/sandboxes.ts">listUsageCosts</a>({ ...params }) -> SandboxListUsageCostsResponsesItemsCursorGetPagination</code>
 - <code title="get /api/v2/sandboxes/usage">client.sandboxes.<a href="./src/resources/sandboxes/sandboxes.ts">retrieveUsage</a>() -> SandboxRetrieveUsageResponse</code>
 
+## CommandHistory
+
+Types:
+
+- <code><a href="./src/resources/sandboxes/command-history.ts">CommandHistory</a></code>
+- <code><a href="./src/resources/sandboxes/command-history.ts">CommandHistoryQueryResponse</a></code>
+- <code><a href="./src/resources/sandboxes/command-history.ts">CommandHistoryRetrieveOutputResponse</a></code>
+
+Methods:
+
+- <code title="get /api/v2/sandboxes/{sandbox_id}/commands/{command_id}">client.sandboxes.commandHistory.<a href="./src/resources/sandboxes/command-history.ts">retrieve</a>(commandID, { ...params }) -> CommandHistory</code>
+- <code title="post /api/v2/sandboxes/{sandbox_id}/commands/query">client.sandboxes.commandHistory.<a href="./src/resources/sandboxes/command-history.ts">query</a>(sandboxID, { ...params }) -> CommandHistoryQueryResponse</code>
+- <code title="get /api/v2/sandboxes/{sandbox_id}/commands/{command_id}/output">client.sandboxes.commandHistory.<a href="./src/resources/sandboxes/command-history.ts">retrieveOutput</a>(commandID, { ...params }) -> CommandHistoryRetrieveOutputResponse</code>
+
+## NetworkLogs
+
+Types:
+
+- <code><a href="./src/resources/sandboxes/network-logs.ts">NetworkActivity</a></code>
+- <code><a href="./src/resources/sandboxes/network-logs.ts">NetworkLogQueryResponse</a></code>
+
+Methods:
+
+- <code title="get /api/v2/sandboxes/{sandbox_id}/network-logs/{activity_id}">client.sandboxes.networkLogs.<a href="./src/resources/sandboxes/network-logs.ts">retrieve</a>(activityID, { ...params }) -> NetworkActivity</code>
+- <code title="post /api/v2/sandboxes/{sandbox_id}/network-logs/query">client.sandboxes.networkLogs.<a href="./src/resources/sandboxes/network-logs.ts">query</a>(sandboxID, { ...params }) -> NetworkLogQueryResponse</code>
+
 ## Boxes
 
 Types:

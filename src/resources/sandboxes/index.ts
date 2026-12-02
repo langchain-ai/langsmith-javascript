@@ -16,6 +16,22 @@ export {
   type BoxListServiceURLsResponsesItemsCursorGetPagination,
 } from './boxes';
 export {
+  CommandHistoryResource,
+  type CommandHistory,
+  type CommandHistoryQueryResponse,
+  type CommandHistoryRetrieveOutputResponse,
+  type CommandHistoryRetrieveParams,
+  type CommandHistoryQueryParams,
+  type CommandHistoryRetrieveOutputParams,
+} from './command-history';
+export {
+  NetworkLogs,
+  type NetworkActivity,
+  type NetworkLogQueryResponse,
+  type NetworkLogRetrieveParams,
+  type NetworkLogQueryParams,
+} from './network-logs';
+export {
   Registries,
   type RegistryListResponse,
   type RegistryResponse,

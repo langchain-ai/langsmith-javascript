@@ -17,6 +17,24 @@ import {
   BoxUpdateParams,
   Boxes,
 } from './boxes';
+import * as CommandHistoryAPI from './command-history';
+import {
+  CommandHistory,
+  CommandHistoryQueryParams,
+  CommandHistoryQueryResponse,
+  CommandHistoryResource,
+  CommandHistoryRetrieveOutputParams,
+  CommandHistoryRetrieveOutputResponse,
+  CommandHistoryRetrieveParams,
+} from './command-history';
+import * as NetworkLogsAPI from './network-logs';
+import {
+  NetworkActivity,
+  NetworkLogQueryParams,
+  NetworkLogQueryResponse,
+  NetworkLogRetrieveParams,
+  NetworkLogs,
+} from './network-logs';
 import * as RegistriesAPI from './registries';
 import {
   Registries,
@@ -52,6 +70,10 @@ import {
 import { RequestOptions } from '../../internal/request-options';
 
 export class Sandboxes extends APIResource {
+  commandHistory: CommandHistoryAPI.CommandHistoryResource = new CommandHistoryAPI.CommandHistoryResource(
+    this._client,
+  );
+  networkLogs: NetworkLogsAPI.NetworkLogs = new NetworkLogsAPI.NetworkLogs(this._client);
   boxes: BoxesAPI.Boxes = new BoxesAPI.Boxes(this._client);
   volumes: VolumesAPI.Volumes = new VolumesAPI.Volumes(this._client);
   registries: RegistriesAPI.Registries = new RegistriesAPI.Registries(this._client);
@@ -1578,6 +1600,8 @@ export interface SandboxListUsageCostsParams extends ItemsCursorGetPaginationPar
   resource_type?: 'SANDBOX' | 'SNAPSHOT';
 }
 
+Sandboxes.CommandHistoryResource = CommandHistoryResource;
+Sandboxes.NetworkLogs = NetworkLogs;
 Sandboxes.Boxes = Boxes;
 Sandboxes.Volumes = Volumes;
 Sandboxes.Registries = Registries;
@@ -1598,6 +1622,24 @@ export declare namespace Sandboxes {
     type SandboxRetrieveUsageResponse as SandboxRetrieveUsageResponse,
     type SandboxListUsageCostsResponsesItemsCursorGetPagination as SandboxListUsageCostsResponsesItemsCursorGetPagination,
     type SandboxListUsageCostsParams as SandboxListUsageCostsParams,
+  };
+
+  export {
+    CommandHistoryResource as CommandHistoryResource,
+    type CommandHistory as CommandHistory,
+    type CommandHistoryQueryResponse as CommandHistoryQueryResponse,
+    type CommandHistoryRetrieveOutputResponse as CommandHistoryRetrieveOutputResponse,
+    type CommandHistoryRetrieveParams as CommandHistoryRetrieveParams,
+    type CommandHistoryQueryParams as CommandHistoryQueryParams,
+    type CommandHistoryRetrieveOutputParams as CommandHistoryRetrieveOutputParams,
+  };
+
+  export {
+    NetworkLogs as NetworkLogs,
+    type NetworkActivity as NetworkActivity,
+    type NetworkLogQueryResponse as NetworkLogQueryResponse,
+    type NetworkLogRetrieveParams as NetworkLogRetrieveParams,
+    type NetworkLogQueryParams as NetworkLogQueryParams,
   };
 
   export {
