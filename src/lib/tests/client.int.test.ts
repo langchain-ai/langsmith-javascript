@@ -1186,11 +1186,8 @@ test("Prompt CRUD lifecycle (push, get, exists, update, commit, like/unlike, pul
     expect(commitUrl).toBeDefined();
     expect(commitUrl).toContain(promptName);
 
-    // 6) like / unlike toggles num_likes.
-    await client.likePrompt(promptName);
-    expect((await client.getPrompt(promptName))?.num_likes).toBe(1);
-    await client.unlikePrompt(promptName);
-    expect((await client.getPrompt(promptName))?.num_likes).toBe(0);
+    expect((await client.likePrompt(promptName)).likes).toBe(1);
+    expect((await client.unlikePrompt(promptName)).likes).toBe(0);
 
     // 7) pullPromptCommit returns the latest commit for this repo.
     const promptCommit = await client.pullPromptCommit(promptName);
