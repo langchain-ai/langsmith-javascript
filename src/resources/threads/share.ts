@@ -29,8 +29,8 @@ export class Share extends APIResource {
 
   /**
    * Returns the share token for a thread. The token is omitted when the thread is
-   * not shared. Gated on runs:share so the control's state matches the control's
-   * permission.
+   * not shared. Gated on runs:create-public-link so the control's state matches the
+   * control's permission.
    *
    * @example
    * ```ts
