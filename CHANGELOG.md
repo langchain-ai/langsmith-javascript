@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.3](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.2...v0.14.3) (2026-12-02)
+
+
+### Features
+
+* **sandboxes:** publish command and network log OpenAPI contracts ([4c2444d](https://github.com/langchain-ai/langsmith-javascript/commit/4c2444dfbe9116f3b12de9e0721b0841f0279e6e))
+* **sdk:** generate organization data planes ([3d38f5c](https://github.com/langchain-ai/langsmith-javascript/commit/3d38f5c9bf170b214186343ed0b476f0be5df50c))
+
+
+### Build System
+
+* **sdks:** patch vulnerable glob in JavaScript SDK tooling ([ff9996b](https://github.com/langchain-ai/langsmith-javascript/commit/ff9996b4c7085a6e767a3e5c701c8aa3d06c33b8))
+
 ## [0.14.2](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.1...v0.14.2) (2026-12-01)
 
 
