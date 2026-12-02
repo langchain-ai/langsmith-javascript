@@ -389,6 +389,11 @@ export interface OnlineLlmEvaluator {
 
   num_few_shot_examples?: number;
 
+  /**
+   * Model Configuration ID
+   */
+  playground_settings_id?: string;
+
   prompt_id?: string;
 
   prompt_repo_handle?: string;
