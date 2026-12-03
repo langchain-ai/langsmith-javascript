@@ -2104,8 +2104,10 @@ describe("CommandHandle", () => {
   });
 
   describe("kill", () => {
-    it("should call sendKill on control", () => {
+    it("should call sendKill on control without closing the socket", () => {
       const control = new WSStreamControl();
+      const ws = { readyState: 1, send: jest.fn(), close: jest.fn() };
+      control._bind(ws);
       const stream = createMockStream([]);
       const handle = new CommandHandle(stream, control, createMockSandbox(), {
         commandId: "cmd-123",
@@ -2114,6 +2116,8 @@ describe("CommandHandle", () => {
       handle.kill();
 
       expect(control.killed).toBe(true);
+      expect(ws.send).toHaveBeenCalledWith(JSON.stringify({ type: "kill" }));
+      expect(ws.close).not.toHaveBeenCalled();
     });
   });
 
