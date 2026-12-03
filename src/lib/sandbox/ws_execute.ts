@@ -156,13 +156,15 @@ export function buildAuthHeaders(
  */
 export class WSStreamControl {
   private _ws: WsWebSocket = null;
+  private _closer: (() => void) | null = null;
   private _closed = false;
   private _killed = false;
   private _closeStdinPending = false;
 
   /** Bind to the active WebSocket. Called inside the generator. */
-  _bind(ws: WsWebSocket): void {
+  _bind(ws: WsWebSocket, closer?: () => void): void {
     this._ws = ws;
+    this._closer = closer ?? null;
     if (this._closeStdinPending) {
       this._closeStdinPending = false;
       this.sendCloseStdin();
@@ -173,6 +175,20 @@ export class WSStreamControl {
   _unbind(): void {
     this._closed = true;
     this._ws = null;
+    this._closer = null;
+  }
+
+  /** Close the bound WebSocket without killing the remote command. */
+  close(): void {
+    const closer = this._closer;
+    const ws = this._ws;
+    this._unbind();
+    try {
+      closer?.();
+      if (ws && (ws.readyState === 0 || ws.readyState === 1)) ws.close();
+    } catch {
+      // ignore close errors
+    }
   }
 
   /** True if kill() has been called on this stream. */
@@ -328,26 +344,32 @@ async function connectWs(
  * Read messages from a ws WebSocket as an async iterable.
  *
  * Yields parsed WsMessage objects. Handles close events and errors,
- * mapping them to appropriate exceptions.
+ * mapping them to appropriate exceptions. Listeners attach immediately;
+ * cleanup() detaches them and ends iteration.
  */
-async function* readWsMessages(
-  ws: WsWebSocket,
-): AsyncIterableIterator<WsMessage> {
+function readWsMessages(ws: WsWebSocket): {
+  messages: AsyncIterableIterator<WsMessage>;
+  cleanup: () => void;
+} {
   // Buffer incoming messages so the consumer can process them at its own pace
   const messageQueue: WsMessage[] = [];
   let resolve: (() => void) | null = null;
   let error: Error | null = null;
   let done = false;
 
-  const onMessage = (data: Buffer | string) => {
-    const raw = typeof data === "string" ? data : data.toString();
-    const msg = JSON.parse(raw) as WsMessage;
-    messageQueue.push(msg);
+  const wake = () => {
     if (resolve) {
       const r = resolve;
       resolve = null;
       r();
     }
+  };
+
+  const onMessage = (data: Buffer | string) => {
+    const raw = typeof data === "string" ? data : data.toString();
+    const msg = JSON.parse(raw) as WsMessage;
+    messageQueue.push(msg);
+    wake();
   };
 
   const onClose = (code: number, reason: Buffer) => {
@@ -361,11 +383,7 @@ async function* readWsMessages(
         `WebSocket connection closed unexpectedly (code: ${code}, reason: ${reason.toString()})`,
       );
     }
-    if (resolve) {
-      const r = resolve;
-      resolve = null;
-      r();
-    }
+    wake();
   };
 
   const onError = (err: Error) => {
@@ -375,42 +393,48 @@ async function* readWsMessages(
         `WebSocket connection error: ${err.message}`,
       );
     }
-    if (resolve) {
-      const r = resolve;
-      resolve = null;
-      r();
-    }
+    wake();
+  };
+
+  const cleanup = () => {
+    done = true;
+    ws.removeListener("message", onMessage);
+    ws.removeListener("close", onClose);
+    ws.removeListener("error", onError);
+    wake();
   };
 
   ws.on("message", onMessage);
   ws.on("close", onClose);
   ws.on("error", onError);
 
-  try {
-    while (true) {
-      // Drain buffered messages first
-      while (messageQueue.length > 0) {
-        yield messageQueue.shift()!;
-      }
-
-      // If done and queue is empty, we're finished
-      if (done) {
-        if (error) {
-          throw error;
+  async function* iterate(): AsyncIterableIterator<WsMessage> {
+    try {
+      while (true) {
+        // Drain buffered messages first
+        while (messageQueue.length > 0) {
+          yield messageQueue.shift()!;
         }
-        return;
-      }
 
-      // Wait for next message or close/error
-      await new Promise<void>((r) => {
-        resolve = r;
-      });
+        // If done and queue is empty, we're finished
+        if (done) {
+          if (error) {
+            throw error;
+          }
+          return;
+        }
+
+        // Wait for next message or close/error
+        await new Promise<void>((r) => {
+          resolve = r;
+        });
+      }
+    } finally {
+      cleanup();
     }
-  } finally {
-    ws.removeListener("message", onMessage);
-    ws.removeListener("close", onClose);
-    ws.removeListener("error", onError);
   }
+
+  return { messages: iterate(), cleanup };
 }
 
 // =============================================================================
@@ -464,7 +488,8 @@ export async function runWsStream(
     let ws: WsWebSocket | undefined;
     try {
       ws = await connectWs(wsUrl, headers, openTimeout);
-      control._bind(ws);
+      const reader = readWsMessages(ws);
+      control._bind(ws, reader.cleanup);
 
       // Send execute request
       const payload: Record<string, unknown> = {
@@ -486,7 +511,7 @@ export async function runWsStream(
       ws.send(JSON.stringify(payload));
 
       // Read messages until exit or error
-      for await (const msg of readWsMessages(ws)) {
+      for await (const msg of reader.messages) {
         const msgType = msg.type;
 
         if (msgType === "started") {
@@ -540,24 +565,23 @@ export async function reconnectWsStream(
   const headers = buildAuthHeaders(apiKey, extraHeaders);
   const control = new WSStreamControl();
 
+  const ws = await connectWs(wsUrl, headers);
+  const reader = readWsMessages(ws);
+  control._bind(ws, reader.cleanup);
+
+  // Send reconnect request
+  ws.send(
+    JSON.stringify({
+      type: "reconnect",
+      command_id: commandId,
+      stdout_offset: stdoutOffset,
+      stderr_offset: stderrOffset,
+    }),
+  );
+
   async function* stream(): AsyncIterableIterator<WsMessage> {
-    let ws: WsWebSocket | undefined;
     try {
-      ws = await connectWs(wsUrl, headers);
-      control._bind(ws);
-
-      // Send reconnect request
-      ws.send(
-        JSON.stringify({
-          type: "reconnect",
-          command_id: commandId,
-          stdout_offset: stdoutOffset,
-          stderr_offset: stderrOffset,
-        }),
-      );
-
-      // Read messages until exit or error
-      for await (const msg of readWsMessages(ws)) {
+      for await (const msg of reader.messages) {
         const msgType = msg.type;
 
         if (
@@ -574,10 +598,7 @@ export async function reconnectWsStream(
         }
       }
     } finally {
-      control._unbind();
-      if (ws && ws.readyState === 1) {
-        ws.close();
-      }
+      control.close();
     }
   }
 

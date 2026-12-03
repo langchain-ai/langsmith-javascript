@@ -81,6 +81,7 @@ function makeSandbox() {
 describe("run() early-close retry", () => {
   beforeEach(() => {
     runWsStream.mockReset();
+    reconnectWsStream.mockReset();
     clock.now = 0;
   });
 
@@ -372,5 +373,43 @@ describe("run() early-close retry", () => {
       "commandId must not be empty",
     );
     expect(runWsStream).not.toHaveBeenCalled();
+  });
+
+  it("retries when reconnectWsStream rejects eagerly on connect timeout", async () => {
+    const sandbox = makeSandbox();
+    runWsStream.mockImplementationOnce((...args: unknown[]) => {
+      const opts = args[3] as { commandId: string };
+      let i = 0;
+      const msgs: WsMessage[] = [
+        { type: "started", command_id: opts.commandId, pid: 1 },
+      ];
+      return [
+        {
+          next: async () => {
+            if (i < msgs.length) return { value: msgs[i++], done: false };
+            throw new LangSmithSandboxConnectionError("connection lost");
+          },
+          [Symbol.asyncIterator]() {
+            return this;
+          },
+        } as AsyncIterableIterator<WsMessage>,
+        null,
+      ];
+    });
+
+    reconnectWsStream
+      .mockImplementationOnce(async () => {
+        throw new LangSmithSandboxConnectTimeoutError("dial timed out");
+      })
+      .mockImplementationOnce(async () => [
+        makeStream([{ type: "exit", exit_code: 0 }]),
+        null,
+      ]);
+
+    const handle = await sandbox.run("echo hi", { wait: false });
+    const result = await handle.result;
+
+    expect(result.exit_code).toBe(0);
+    expect(reconnectWsStream).toHaveBeenCalledTimes(2);
   });
 });

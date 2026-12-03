@@ -77,6 +77,7 @@ export class CommandHandle {
   private _stdoutParts: string[] = [];
   private _stderrParts: string[] = [];
   private _exhausted = false;
+  private _closed = false;
   private _lastStdoutOffset: number;
   private _lastStderrOffset: number;
   private _started: boolean;
@@ -188,9 +189,10 @@ export class CommandHandle {
    */
   private async *_iterStream(): AsyncIterableIterator<OutputChunk> {
     await this._ensureStarted();
-    if (this._exhausted) return;
+    if (this._closed || this._exhausted) return;
 
     for await (const msg of this._stream) {
+      if (this._closed) return;
       const msgType = msg.type;
       if (msgType === "started") {
         if (acknowledgesReconnect(msg, this._commandId)) {
@@ -218,9 +220,11 @@ export class CommandHandle {
         return;
       }
     }
-    throw new LangSmithSandboxConnectionError(
-      "Command stream ended without exit message",
-    );
+    if (!this._closed) {
+      throw new LangSmithSandboxConnectionError(
+        "Command stream ended without exit message",
+      );
+    }
   }
 
   /**
@@ -234,9 +238,30 @@ export class CommandHandle {
   async *[Symbol.asyncIterator](): AsyncIterableIterator<OutputChunk> {
     addSandboxMetadata(this._sandbox.id);
     this._reconnectAttempts = 0;
+    let needsReconnect = false;
 
-    while (true) {
+    while (!this._closed) {
       try {
+        if (needsReconnect) {
+          if (this._commandId === null) {
+            throw new LangSmithSandboxOperationError(
+              "Cannot reconnect: command ID not available",
+              "reconnect",
+            );
+          }
+          const newHandle = await this._sandbox.reconnect(this._commandId, {
+            stdoutOffset: this._lastStdoutOffset,
+            stderrOffset: this._lastStderrOffset,
+          });
+          if (this._closed) {
+            await newHandle.close();
+            return;
+          }
+          this._stream = newHandle._stream;
+          this._control = newHandle._control;
+          this._exhausted = false;
+          needsReconnect = false;
+        }
         for await (const chunk of this._iterStream()) {
           this._reconnectAttempts = 0; // Reset on successful data
           if (chunk.stream === "stdout") {
@@ -260,7 +285,7 @@ export class CommandHandle {
           throw e;
         }
 
-        if (this._control && this._control.killed) {
+        if (this._closed || (this._control && this._control.killed)) {
           throw e;
         }
 
@@ -296,13 +321,7 @@ export class CommandHandle {
           throw e;
         }
 
-        const newHandle = await this._sandbox.reconnect(this._commandId, {
-          stdoutOffset: this._lastStdoutOffset,
-          stderrOffset: this._lastStderrOffset,
-        });
-        this._stream = newHandle._stream;
-        this._control = newHandle._control;
-        this._exhausted = false;
+        needsReconnect = true;
       }
     }
   }
@@ -350,6 +369,13 @@ export class CommandHandle {
     if (this._pty || this._stdinClosed) return;
     this._stdinClosed = true;
     this._control?.sendCloseStdin();
+  }
+
+  /** Close the command stream connection without killing the command. */
+  async close(): Promise<void> {
+    this._closed = true;
+    this._control?.close?.();
+    await this._stream.return?.();
   }
 
   /** Last known stdout byte offset (for manual reconnection). */
