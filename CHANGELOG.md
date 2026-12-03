@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.14.4](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.3...v0.14.4) (2026-12-03)
+
+
+### Features
+
+* **annotation-queues:** record finals as feedback on the item's run ([a97f497](https://github.com/langchain-ai/langsmith-javascript/commit/a97f497831a5c05ffbf74e1ad15da4f785843f08))
+* **authz:** switch checks to the renamed permissions [resolves ENT-2053] ([c2d8fbb](https://github.com/langchain-ai/langsmith-javascript/commit/c2d8fbb49ed27d24439f12de77928750620c74b7))
+* **mcp:** let agents set up online evaluation and automation rules ([7c4b65b](https://github.com/langchain-ai/langsmith-javascript/commit/7c4b65b03effb1fa664e7c5b975deb695cff86e6))
+* **sdks:** accept caller-supplied sandbox command IDs ([ce11b19](https://github.com/langchain-ai/langsmith-javascript/commit/ce11b1961618c81775c5fc061cd27f0f2dc054e7))
+* **sdks:** eagerly reconnect and close sandbox command handles ([1a0a431](https://github.com/langchain-ai/langsmith-javascript/commit/1a0a4318151bca5a84929f1b9ceea3c989e8c801))
+
+
+### Bug Fixes
+
+* **sdks:** keep sandbox command streams open after kill ([d0523f9](https://github.com/langchain-ai/langsmith-javascript/commit/d0523f926cd938c5f8ca0648a259fc3e02a78e22))
+
+
+### Documentation
+
+* document v2 query filter syntax ([9624456](https://github.com/langchain-ai/langsmith-javascript/commit/9624456fee89b790c5b347a234230c1cdd197eb6))
+
+
+### Build System
+
+* **sdks:** patch vulnerable JavaScript tooling dependencies ([f40e391](https://github.com/langchain-ai/langsmith-javascript/commit/f40e391d7c83c15a0d5adf3de8128d10125616e3))
+* **sdks:** upgrade JavaScript SDK test dependencies to LangChain 1.x ([244fbed](https://github.com/langchain-ai/langsmith-javascript/commit/244fbed6c8f520a0a295ef41771640e42f957d91))
+
 ## [0.14.3](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.2...v0.14.3) (2026-12-02)
 
 
