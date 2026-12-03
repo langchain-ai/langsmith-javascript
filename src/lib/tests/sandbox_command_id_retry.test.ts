@@ -365,4 +365,12 @@ describe("run() early-close retry", () => {
     );
     expect(runWsStream).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects an empty caller-supplied commandId", async () => {
+    const sandbox = makeSandbox();
+    await expect(sandbox.run("echo hi", { commandId: "" })).rejects.toThrow(
+      "commandId must not be empty",
+    );
+    expect(runWsStream).not.toHaveBeenCalled();
+  });
 });

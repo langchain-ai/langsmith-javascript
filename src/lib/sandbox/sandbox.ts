@@ -235,6 +235,9 @@ export class Sandbox {
       closeInput,
       ...restOptions
     } = options;
+    if (restOptions.commandId !== undefined && restOptions.commandId === "") {
+      throw new Error("commandId must not be empty");
+    }
     const hasCallbacks = onStdout !== undefined || onStderr !== undefined;
     assertRunConfigNotCombined(restOptions);
     const closeStdin = resolveCloseInput(closeInput, pty ?? false);
