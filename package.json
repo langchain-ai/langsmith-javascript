@@ -123,7 +123,8 @@
     "esbuild": "^0.28.1",
     "markdown-it": "^14.3.3",
     "uuid": "^11.1.1",
-    "systeminformation": "^5.33.16"
+    "systeminformation": "^5.33.16",
+    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
   },
   "pnpm": {
     "overrides": {
@@ -152,7 +153,8 @@
       "esbuild": "^0.28.1",
       "markdown-it": "^14.3.3",
       "uuid": "^11.1.1",
-      "systeminformation": "^5.33.16"
+      "systeminformation": "^5.33.16",
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
     }
   },
   "resolutions": {
@@ -181,7 +183,8 @@
     "esbuild": "^0.28.1",
     "markdown-it": "^14.3.3",
     "uuid": "^11.1.1",
-    "systeminformation": "^5.33.16"
+    "systeminformation": "^5.33.16",
+    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
   },
   "exports": {
     ".": {

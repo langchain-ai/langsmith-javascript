@@ -13,3 +13,4 @@ minimumReleaseAgeExclude:
   - smol-toml
   - handlebars
   - markdown-it@14.3.3
+  - cross-spawn@7.1.2
