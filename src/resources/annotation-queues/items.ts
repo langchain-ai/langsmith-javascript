@@ -375,7 +375,20 @@ export interface ItemRetrieveCountResponse {
 }
 
 export interface ItemRetrievePlacementResponse {
+  /**
+   * Cursor for the items list with status=archived and, when has_unresolved_keys is
+   * true, agreement=disagreed&has_unresolved_keys=true, otherwise
+   * has_unresolved_keys=false. Null opens the first page.
+   */
+  agreement_cursor?: string | null;
+
   cursor?: string;
+
+  /**
+   * Whether an archived item has a disagreed rubric key with no final answer.
+   * Omitted unless the item is archived and multi-reviewer queues are on.
+   */
+  has_unresolved_keys?: boolean;
 
   item_type?: 'RUN' | 'THREAD';
 
@@ -505,10 +518,9 @@ export interface ItemListParams extends ItemsCursorGetPaginationParams {
   direction?: 'forward' | 'backward';
 
   /**
-   * Only completed items that do (true) or do not (false) still have a disagreed
-   * rubric key with no final answer. Items with no agreement result match neither
-   * value. Returns 501 unless multi-reviewer queues are on for the workspace.
-   * Requires status=archived
+   * true: only completed items with a disagreed rubric key that has no final answer.
+   * false: every other completed item. Returns 501 unless multi-reviewer queues are
+   * on for the workspace. Requires status=archived
    */
   has_unresolved_keys?: boolean;
 
@@ -572,10 +584,9 @@ export interface ItemRetrieveCountParams {
   end_time?: string;
 
   /**
-   * Count only completed items that do (true) or do not (false) still have a
-   * disagreed rubric key with no final answer. Items with no agreement result match
-   * neither value. Returns 501 unless multi-reviewer queues are on for the
-   * workspace. Requires status=archived
+   * true: count only completed items with a disagreed rubric key that has no final
+   * answer. false: count every other completed item. Returns 501 unless
+   * multi-reviewer queues are on for the workspace. Requires status=archived
    */
   has_unresolved_keys?: boolean;
 
