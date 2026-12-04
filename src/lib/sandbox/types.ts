@@ -195,6 +195,12 @@ export interface ReadRangeOptions {
 }
 
 /**
+ * CPU architecture a sandbox runs on or a snapshot is built for: `"amd64"`
+ * (x86-64) or `"arm64"`.
+ */
+export type SandboxArchitecture = "amd64" | "arm64";
+
+/**
  * Represents a sandbox snapshot.
  *
  * Snapshots are built from Docker images or captured from running sandboxes.
@@ -222,6 +228,11 @@ export interface Snapshot {
    * no image environment.
    */
   run_config?: RunConfig;
+  /**
+   * CPU architecture the snapshot is built for, which sandboxes created from
+   * it run on. Absent on snapshots that predate recording it.
+   */
+  architecture?: SandboxArchitecture;
 }
 
 /**
@@ -281,6 +292,8 @@ export interface SandboxData {
    * from its snapshot.
    */
   labels?: Record<string, string>;
+  /** CPU architecture the sandbox runs on. Absent when unknown. */
+  architecture?: SandboxArchitecture;
 }
 
 /**
@@ -778,6 +791,14 @@ export interface CreateSandboxOptions {
    */
   snapshotName?: string;
   /**
+   * CPU architecture to run the sandbox on. With no snapshot, or a system
+   * snapshot, the sandbox boots that architecture's build; any other snapshot
+   * must be built for it. Omit to use the snapshot's architecture, or the
+   * deployment's default for a system snapshot. Rejected if the deployment
+   * has no hosts of that architecture.
+   */
+  architecture?: SandboxArchitecture;
+  /**
    * Optional sandbox name (auto-generated if not provided).
    */
   name?: string;
@@ -864,6 +885,13 @@ export interface CreateSnapshotOptions {
   /** Private registry ID. */
   registryId?: string;
   /**
+   * CPU architecture to build the snapshot for. The image must have a build
+   * for it, and sandboxes created from the snapshot run on it. Omit for the
+   * deployment's default. Rejected if the deployment has no hosts of that
+   * architecture.
+   */
+  architecture?: SandboxArchitecture;
+  /**
    * Override the Docker image's `USER`, `WORKDIR` and `ENV` for sandboxes
    * built from this snapshot: `user` and `work_dir` replace the image's,
    * `env_vars` merge over it key by key. Omitting it adopts the image's own
@@ -886,6 +914,11 @@ export interface CreateDockerfileSnapshotOptions {
   buildArgs?: Record<string, string>;
   /** Optional Dockerfile target stage. */
   target?: string;
+  /**
+   * CPU architecture to build the snapshot for (amd64 or arm64); the builder
+   * sandbox runs on it. Omit for the deployment's default.
+   */
+  architecture?: SandboxArchitecture;
   /** Callback for Docker build stdout/stderr chunks. */
   onBuildLog?: (data: string) => void;
   /**

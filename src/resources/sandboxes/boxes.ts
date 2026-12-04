@@ -260,6 +260,16 @@ export interface BoxCreateParams {
   access_delegation?: BoxCreateParams.AccessDelegation;
 
   /**
+   * Architecture is the CPU architecture to run the sandbox on: amd64 (x86-64) or
+   * arm64. With no snapshot named, or a system/ snapshot, the sandbox boots that
+   * architecture's build of it; any other snapshot must be built for it. Omitted,
+   * the sandbox runs on the architecture of its snapshot, or the deployment's
+   * default for a system snapshot. A deployment with no hosts of the architecture
+   * rejects the request.
+   */
+  architecture?: 'amd64' | 'arm64';
+
+  /**
    * CPUMillicores optionally requests CPU at millicore granularity (e.g. 500 = 0.5
    * vCPU); takes precedence over VCPUs. Fractional (sub-vCPU) values are not
    * available for every sandbox.

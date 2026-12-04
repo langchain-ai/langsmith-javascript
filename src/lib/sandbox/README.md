@@ -957,6 +957,7 @@ try {
 | Property                  | Description                                                                                                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `snapshotName?`           | Optional snapshot name to boot from. Mutually exclusive with the positional `snapshotId`.                                                                                  |
+| `architecture?`           | CPU architecture to run on, `"amd64"` or `"arm64"`; a non-system snapshot must be built for it. Defaults to the snapshot's (or the deployment's default)                   |
 | `name?`                   | Custom sandbox name                                                                                                                                                        |
 | `timeout?`                | Wait timeout in seconds                                                                                                                                                    |
 | `waitForReady?`           | Wait for the sandbox to be ready before returning (default: `true`)                                                                                                        |
@@ -982,11 +983,12 @@ try {
 
 ### CreateSnapshotOptions
 
-| Property      | Description                           |
-| ------------- | ------------------------------------- |
-| `registryId?` | Private registry ID                   |
-| `timeout?`    | Wait timeout in seconds (default: 60) |
-| `signal?`     | `AbortSignal` for cancellation        |
+| Property        | Description                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `registryId?`   | Private registry ID                                                                                                             |
+| `architecture?` | CPU architecture to build for, `"amd64"` or `"arm64"`; the image must have a build for it. Defaults to the deployment's default |
+| `timeout?`      | Wait timeout in seconds (default: 60)                                                                                           |
+| `signal?`       | `AbortSignal` for cancellation                                                                                                  |
 
 ### UpdateSandboxOptions
 

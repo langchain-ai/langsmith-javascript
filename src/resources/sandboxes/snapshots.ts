@@ -94,6 +94,15 @@ export interface SnapshotCreateParams {
   name: string;
 
   /**
+   * Architecture is the CPU architecture to build the snapshot for: amd64 (x86-64)
+   * or arm64. The image must have a build for it, and sandboxes created from the
+   * snapshot run on it. Omitted, the snapshot is built for the deployment's default
+   * architecture. A deployment with no hosts of the architecture rejects the
+   * request.
+   */
+  architecture?: 'amd64' | 'arm64';
+
+  /**
    * Description says what this snapshot's image can do, so a caller can hand it to
    * an agent as a capability summary. At most 1024 characters.
    */

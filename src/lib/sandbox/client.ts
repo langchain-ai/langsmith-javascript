@@ -677,6 +677,7 @@ export class SandboxClient {
         : options;
     const {
       snapshotName,
+      architecture,
       name,
       persistent,
       preserveMemoryOnStop,
@@ -724,6 +725,9 @@ export class SandboxClient {
     }
     if (snapshotName) {
       payload.snapshot_name = snapshotName;
+    }
+    if (architecture !== undefined) {
+      payload.architecture = architecture;
     }
     if (waitForReady) {
       payload.timeout = timeout;
@@ -1160,7 +1164,13 @@ export class SandboxClient {
     fsCapacityBytes: number,
     options: CreateSnapshotOptions = {},
   ): Promise<Snapshot> {
-    const { registryId, runConfig, timeout = 60, signal } = options;
+    const {
+      registryId,
+      architecture,
+      runConfig,
+      timeout = 60,
+      signal,
+    } = options;
     const url = `${this._baseUrl}/snapshots`;
 
     const payload: Record<string, unknown> = {
@@ -1170,6 +1180,9 @@ export class SandboxClient {
     };
     if (registryId !== undefined) {
       payload.registry_id = registryId;
+    }
+    if (architecture !== undefined) {
+      payload.architecture = architecture;
     }
     if (runConfig !== undefined) {
       payload.run_config = runConfig;
@@ -1212,6 +1225,7 @@ export class SandboxClient {
       context = ".",
       buildArgs,
       target,
+      architecture,
       onBuildLog,
       vCpus,
       memBytes,
@@ -1241,6 +1255,7 @@ export class SandboxClient {
 
     const builder = await this.createSandbox({
       name: builderName,
+      architecture,
       timeout,
       vCpus,
       memBytes,

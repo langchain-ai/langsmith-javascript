@@ -1211,6 +1211,13 @@ export interface SandboxResponse {
    */
   access_delegation?: SandboxResponse.AccessDelegation;
 
+  /**
+   * Architecture is the CPU architecture the sandbox runs on, that of the snapshot
+   * it was created from. Absent when that snapshot predates recording its
+   * architecture or no longer exists.
+   */
+  architecture?: 'amd64' | 'arm64';
+
   cpu_millicores?: number;
 
   created_at?: string;
@@ -1379,6 +1386,13 @@ export interface SnapshotListResponse {
 
 export interface SnapshotResponse {
   id?: string;
+
+  /**
+   * Architecture is the CPU architecture the snapshot is built for, which sandboxes
+   * created from it run on. A snapshot captured from a sandbox takes that sandbox's.
+   * Absent on snapshots that predate recording it.
+   */
+  architecture?: 'amd64' | 'arm64';
 
   created_at?: string;
 

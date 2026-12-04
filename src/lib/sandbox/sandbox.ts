@@ -18,6 +18,7 @@ import type {
   ReadRangeOptions,
   RunConfig,
   RunOptions,
+  SandboxArchitecture,
   SandboxData,
   Snapshot,
   StartSandboxOptions,
@@ -128,6 +129,8 @@ export class Sandbox {
    * from its snapshot.
    */
   readonly labels?: Record<string, string>;
+  /** CPU architecture the sandbox runs on, or undefined when unknown. */
+  readonly architecture?: SandboxArchitecture;
 
   private _client: SandboxClient;
 
@@ -151,6 +154,7 @@ export class Sandbox {
     this.access_delegation = data.access_delegation;
     this.preserve_memory_on_stop = data.preserve_memory_on_stop;
     this.labels = data.labels;
+    this.architecture = data.architecture;
     this._client = client;
   }
 

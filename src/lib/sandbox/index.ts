@@ -92,6 +92,7 @@ export type {
   WsRunOptions,
   ResourceStatus,
   Snapshot,
+  SandboxArchitecture,
   SandboxData,
   SandboxClientConfig,
   RunOptions,

@@ -31,6 +31,7 @@ describe('resource snapshots', () => {
       docker_image: 'docker_image',
       fs_capacity_bytes: 0,
       name: 'name',
+      architecture: 'amd64',
       description: 'description',
       labels: { foo: 'string' },
       nested_virtualization: true,

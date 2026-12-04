@@ -932,7 +932,7 @@ describe("SandboxClient - createSandbox", () => {
     },
   );
 
-  it("should send memory and label options only when set and read them back", async () => {
+  it("should send memory, label and architecture options only when set and read them back", async () => {
     const mockFetch = jest.fn<typeof fetch>().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -941,6 +941,7 @@ describe("SandboxClient - createSandbox", () => {
         status: "ready",
         preserve_memory_on_stop: true,
         labels: { env: "prod", team: "agents" },
+        architecture: "arm64",
       }),
     } as Response);
 
@@ -949,6 +950,7 @@ describe("SandboxClient - createSandbox", () => {
       preserveMemoryOnStop: true,
       restoreMemory: false,
       labels: { team: "agents" },
+      architecture: "arm64",
     });
     await client.createSandbox("snap-123");
 
@@ -959,17 +961,20 @@ describe("SandboxClient - createSandbox", () => {
       preserve_memory_on_stop: true,
       restore_memory: false,
       labels: { team: "agents" },
+      architecture: "arm64",
     });
     const optionalKeys = [
       "preserve_memory_on_stop",
       "restore_memory",
       "labels",
+      "architecture",
     ];
     for (const key of optionalKeys) {
       expect(unsetBody).not.toHaveProperty(key);
     }
     expect(sandbox.preserve_memory_on_stop).toBe(true);
     expect(sandbox.labels).toEqual({ env: "prod", team: "agents" });
+    expect(sandbox.architecture).toBe("arm64");
   });
 
   it("should send tag value IDs only when set", async () => {
@@ -2276,6 +2281,7 @@ describe("SandboxClient - snapshot operations", () => {
           name: "my-env",
           status: "building",
           fs_capacity_bytes: 4294967296,
+          architecture: "arm64",
         }),
       } as Response)
       // GET /snapshots/snap-1 -> ready
@@ -2286,6 +2292,7 @@ describe("SandboxClient - snapshot operations", () => {
           name: "my-env",
           status: "ready",
           fs_capacity_bytes: 4294967296,
+          architecture: "arm64",
         }),
       } as Response);
 
@@ -2294,11 +2301,12 @@ describe("SandboxClient - snapshot operations", () => {
       "my-env",
       "python:3.12-slim",
       4294967296,
-      { registryId: "reg-1" },
+      { registryId: "reg-1", architecture: "arm64" },
     );
 
     expect(snapshot.id).toBe("snap-1");
     expect(snapshot.status).toBe("ready");
+    expect(snapshot.architecture).toBe("arm64");
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(
       JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string),
@@ -2307,6 +2315,26 @@ describe("SandboxClient - snapshot operations", () => {
       docker_image: "python:3.12-slim",
       fs_capacity_bytes: 4294967296,
       registry_id: "reg-1",
+      architecture: "arm64",
+    });
+
+    // Optional fields are left out of the body when not set.
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "snap-2",
+        name: "my-env",
+        status: "ready",
+        fs_capacity_bytes: 4294967296,
+      }),
+    } as Response);
+    await client.createSnapshot("my-env", "python:3.12-slim", 4294967296);
+    expect(
+      JSON.parse((mockFetch.mock.calls[2][1] as RequestInit).body as string),
+    ).toEqual({
+      name: "my-env",
+      docker_image: "python:3.12-slim",
+      fs_capacity_bytes: 4294967296,
     });
   });
 
@@ -2393,7 +2421,7 @@ describe("SandboxClient - snapshot operations", () => {
     }
   });
 
-  it("createSnapshotFromDockerfile should default capacity and forward builder size", async () => {
+  it("createSnapshotFromDockerfile should default capacity and forward builder size and architecture", async () => {
     const context = await mkdtemp(join(tmpdir(), "langsmith-docker-context-"));
     const client = createClientWithMock(jest.fn<typeof fetch>());
     const fakeSandbox = {
@@ -2429,6 +2457,7 @@ describe("SandboxClient - snapshot operations", () => {
         context,
         vCpus: 2,
         memBytes: 8589934592,
+        architecture: "arm64",
       });
 
       expect(createSandboxSpy).toHaveBeenCalledWith(
@@ -2436,6 +2465,7 @@ describe("SandboxClient - snapshot operations", () => {
           vCpus: 2,
           memBytes: 8589934592,
           fsCapacityBytes: undefined,
+          architecture: "arm64",
         }),
       );
       expect(captureSnapshotSpy).toHaveBeenCalledWith(
