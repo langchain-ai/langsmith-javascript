@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.14.5](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.4...v0.14.5) (2026-12-04)
+
+
+### Features
+
+* **annotation-queues:** separate Disagreed from Completed in the review sidebar and queue Overview ([5d403fb](https://github.com/langchain-ai/langsmith-javascript/commit/5d403fbcca10a1b80fefec3d0f5f394534d04dc5))
+* **sql:** stream SQL query results on request ([3ff28ab](https://github.com/langchain-ai/langsmith-javascript/commit/3ff28ab6273d76a9ecf14fe44bdffda131db46c8))
+
+
+### Bug Fixes
+
+* **sandbox:** verify proxy callbacks against LangSmith's sandbox callback keys, and refuse user tokens signed with them ([8da19de](https://github.com/langchain-ai/langsmith-javascript/commit/8da19decc4c58bf6e5fcdcf612bb9123b6a72730))
+
+
+### Chores
+
+* **deps-dev:** bump dotenv from 17.4.2 to 18.0.10 in /sdks/javascript ([9127a52](https://github.com/langchain-ai/langsmith-javascript/commit/9127a52b778fa05bb2cbdd7226d2528476cbed3b))
+
 ## [0.14.4](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.3...v0.14.4) (2026-12-03)
 
 
