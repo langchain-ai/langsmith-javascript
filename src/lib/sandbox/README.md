@@ -679,12 +679,23 @@ try {
 
 ## Verifying Requests from LangSmith
 
-`SandboxTokenVerifier` checks signatures against LangSmith's JWKS (derived from
-`LANGSMITH_ENDPOINT`, cached); user tokens may use any JOSE asymmetric algorithm
-(RS*, PS*, ES\*, EdDSA), chosen by the JWKS key. It uses Web Crypto, so it needs a
-runtime with Ed25519 support (Node.js 20+, Deno, Bun, Cloudflare Workers). The
-JWKS must be served over HTTPS (localhost is exempt); for a plain-HTTP
-self-hosted deployment on a trusted network, pass `allowInsecureJwks: true`.
+`SandboxTokenVerifier` checks signatures against keys it fetches from LangSmith
+and caches, at URLs derived from `LANGSMITH_ENDPOINT` (or `apiUrl`):
+
+- User tokens: the platform JWKS, `/.well-known/jwks.json` on the API origin
+  (override with `jwksUrl`). User tokens may use any JOSE asymmetric algorithm
+  (RS*, PS*, ES\*, EdDSA), chosen by the JWKS key. A user token signed with a
+  sandbox callback key is refused.
+- Proxy callbacks: the sandbox callback JWKS,
+  `/api/v2/sandboxes/jwks.json` under the API URL (override with
+  `callbackJwksUrl`). Against a LangSmith version that does not serve it (HTTP
+  401, 403 or 404), the verifier reads callback keys from the platform JWKS
+  instead.
+
+It uses Web Crypto, so it needs a runtime with Ed25519 support (Node.js 20+,
+Deno, Bun, Cloudflare Workers). Both JWKS must be served over HTTPS (localhost
+is exempt); for a plain-HTTP self-hosted deployment on a trusted network, pass
+`allowInsecureJwks: true`.
 
 ### Service URL Users
 

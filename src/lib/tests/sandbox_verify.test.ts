@@ -12,11 +12,13 @@ import { LangSmithSandboxTokenVerificationError } from "../sandbox/errors.js";
 
 const API_URL = "https://api.example.com/api/v1";
 const JWKS_URL = "https://api.example.com/.well-known/jwks.json";
+const SANDBOX_JWKS_URL = "https://api.example.com/api/v2/sandboxes/jwks.json";
 const APP_URL = "https://app.example.com";
 const SERVICE_HOST =
   "0190aaaa-0000-7000-8000-000000000001--8080.svc.example.com";
 const CALLBACK_URL = "https://integrator.example.com/sandbox-callback";
 const KID = "test-kid";
+const CALLBACK_KID = "callback-kid";
 const RSA_KID = "rsa-kid";
 
 const b64url = (data: string | Uint8Array) =>
@@ -207,20 +209,42 @@ const callbackClaims = (
 });
 
 describe("SandboxTokenVerifier", () => {
+  // Signs user tokens; listed in the platform JWKS.
   let pair: CryptoKeyPair;
+  // Signs callbacks; listed in the sandbox JWKS.
+  let callbackPair: CryptoKeyPair;
   let fetchMock: jest.SpiedFunction<typeof fetch>;
+  // JSON served by URL; any other URL answers 404.
+  let served: Record<string, unknown>;
 
-  const serveKeys = (...keys: unknown[]) =>
-    fetchMock.mockImplementation(async () => Response.json({ keys }));
+  const serveKeys = (...keys: unknown[]) => {
+    served[JWKS_URL] = { keys };
+  };
+  const serveCallbackKeys = (...keys: unknown[]) => {
+    served[SANDBOX_JWKS_URL] = { keys };
+  };
+  const fetched = () => fetchMock.mock.calls.map(([url]) => String(url));
+  const signCallback = (claims: Record<string, unknown>) =>
+    sign(callbackPair, claims, { alg: "EdDSA", kid: CALLBACK_KID });
 
   beforeEach(async () => {
     pair = await newKey();
-    fetchMock = jest.spyOn(globalThis, "fetch");
+    callbackPair = await newKey();
+    served = {};
     serveKeys(await jwk(pair, KID));
+    serveCallbackKeys(await jwk(callbackPair, CALLBACK_KID));
+    fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        const url = String(input);
+        return url in served
+          ? Response.json(served[url])
+          : new Response(null, { status: 404 });
+      });
   });
 
   afterEach(() => {
-    fetchMock.mockRestore();
+    jest.restoreAllMocks();
   });
 
   const verifier = () => new SandboxTokenVerifier({ apiUrl: API_URL });
@@ -237,7 +261,39 @@ describe("SandboxTokenVerifier", () => {
       expect(user.subject).toBe("user-123");
       expect(user.email).toBe("ada@example.com");
       expect(user.name).toBe("Ada");
-      expect(fetchMock.mock.calls[0][0]).toBe(JWKS_URL);
+      expect(fetched()).toContain(JWKS_URL);
+    });
+
+    it("rejects a token signed with a sandbox callback key", async () => {
+      // The platform JWKS lists callback keys too until the server drops them.
+      serveKeys(await jwk(pair, KID), await jwk(callbackPair, CALLBACK_KID));
+      await expect(
+        verifier().verifyUserToken(await signCallback(userClaims()), {
+          audience: SERVICE_HOST,
+        }),
+      ).rejects.toThrow("token is signed with a sandbox callback key");
+    });
+
+    it("verifies against the platform JWKS when the sandbox JWKS is missing", async () => {
+      delete served[SANDBOX_JWKS_URL];
+      const user = await verifier().verifyUserToken(
+        await sign(pair, userClaims()),
+        { audience: SERVICE_HOST },
+      );
+      expect(user.subject).toBe("user-123");
+    });
+
+    it("fails when the sandbox JWKS cannot be fetched", async () => {
+      fetchMock.mockImplementation(async (input) =>
+        String(input) === SANDBOX_JWKS_URL
+          ? new Response(null, { status: 500 })
+          : Response.json(served[JWKS_URL]),
+      );
+      await expect(
+        verifier().verifyUserToken(await sign(pair, userClaims()), {
+          audience: SERVICE_HOST,
+        }),
+      ).rejects.toThrow("HTTP 500");
     });
 
     it("accepts a service URL as the audience", async () => {
@@ -346,14 +402,14 @@ describe("SandboxTokenVerifier", () => {
       ).rejects.toThrow("invalid signature");
     });
 
-    it("caches the JWKS", async () => {
+    it("caches each JWKS", async () => {
       const v = verifier();
       for (let i = 0; i < 3; i++) {
         await v.verifyUserToken(await sign(pair, userClaims()), {
           audience: SERVICE_HOST,
         });
       }
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetched().sort()).toEqual([JWKS_URL, SANDBOX_JWKS_URL]);
     });
 
     it("refetches for a rotated key", async () => {
@@ -363,7 +419,7 @@ describe("SandboxTokenVerifier", () => {
       });
       const rotated = await newKey();
       serveKeys(await jwk(pair, KID), await jwk(rotated, "new"));
-      (v as unknown as { fetchedAt: number }).fetchedAt -= 60_000;
+      jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
       const user = await v.verifyUserToken(
         await sign(rotated, userClaims(), { alg: "EdDSA", kid: "new" }),
         { audience: SERVICE_HOST },
@@ -376,6 +432,7 @@ describe("SandboxTokenVerifier", () => {
       await v.verifyUserToken(await sign(pair, userClaims()), {
         audience: SERVICE_HOST,
       });
+      const fetches = fetchMock.mock.calls.length;
       const token = await sign(pair, userClaims(), {
         alg: "EdDSA",
         kid: "nope",
@@ -383,7 +440,7 @@ describe("SandboxTokenVerifier", () => {
       await expect(
         v.verifyUserToken(token, { audience: SERVICE_HOST }),
       ).rejects.toThrow("unknown signing key");
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(fetches);
     });
   });
 
@@ -401,18 +458,94 @@ describe("SandboxTokenVerifier", () => {
       [{ apiUrl: "http://langsmith.internal/api/v1" }],
       [{ jwksUrl: "http://127.example.com/.well-known/jwks.json" }],
       [{ jwksUrl: "ftp://langsmith.internal/jwks.json" }],
+      [
+        {
+          apiUrl: API_URL,
+          callbackJwksUrl: "http://langsmith.internal/callback-jwks.json",
+        },
+      ],
     ])("rejects insecure %j", (config) => {
       expect(() => new SandboxTokenVerifier(config)).toThrow("https");
     });
 
-    it("allows plain http with allowInsecureJwks", () => {
+    it.each([
+      [{ jwksUrl: "http://langsmith.internal/.well-known/jwks.json" }],
+      [
+        {
+          apiUrl: API_URL,
+          callbackJwksUrl: "http://langsmith.internal/callback-jwks.json",
+        },
+      ],
+    ])("allows plain http with allowInsecureJwks %j", (config) => {
       expect(
-        () =>
-          new SandboxTokenVerifier({
-            jwksUrl: "http://langsmith.internal/.well-known/jwks.json",
-            allowInsecureJwks: true,
-          }),
+        () => new SandboxTokenVerifier({ ...config, allowInsecureJwks: true }),
       ).not.toThrow();
+    });
+
+    it.each([
+      [
+        "apiUrl ending in /api/v1",
+        { apiUrl: "https://ls.example.com/api/v1" },
+        "https://ls.example.com/api/v2/sandboxes/jwks.json",
+      ],
+      [
+        "apiUrl with a path prefix",
+        { apiUrl: "https://ls.example.com/langsmith/api/" },
+        "https://ls.example.com/langsmith/api/v2/sandboxes/jwks.json",
+      ],
+      [
+        "a /.well-known/jwks.json jwksUrl",
+        { jwksUrl: "https://ls.example.com/.well-known/jwks.json" },
+        "https://ls.example.com/api/v2/sandboxes/jwks.json",
+      ],
+      [
+        "apiUrl over a custom jwksUrl",
+        {
+          apiUrl: "https://ls.example.com/api/v1",
+          jwksUrl: "https://keys.example.com/jwks",
+        },
+        "https://ls.example.com/api/v2/sandboxes/jwks.json",
+      ],
+      [
+        "callbackJwksUrl",
+        {
+          apiUrl: API_URL,
+          callbackJwksUrl: "https://keys.example.com/callback-jwks",
+        },
+        "https://keys.example.com/callback-jwks",
+      ],
+    ])(
+      "reads callback keys from %s",
+      async (_name, config, callbackJwksUrl) => {
+        served[callbackJwksUrl] = {
+          keys: [await jwk(callbackPair, CALLBACK_KID)],
+        };
+        const body = callbackBody();
+        await new SandboxTokenVerifier(config).verifyCallback({
+          body,
+          signature: await signCallback(callbackClaims(body)),
+        });
+        expect(fetched()).toEqual([callbackJwksUrl]);
+      },
+    );
+
+    it("uses a custom-path jwksUrl for callbacks too", async () => {
+      const jwksUrl = "https://keys.example.com/jwks";
+      served[jwksUrl] = {
+        keys: [await jwk(pair, KID), await jwk(callbackPair, CALLBACK_KID)],
+      };
+      const v = new SandboxTokenVerifier({ jwksUrl });
+      const body = callbackBody();
+      await v.verifyCallback({
+        body,
+        signature: await signCallback(callbackClaims(body)),
+      });
+      // With no callback JWKS, no key is refused for user tokens.
+      const user = await v.verifyUserToken(await sign(pair, userClaims()), {
+        audience: SERVICE_HOST,
+      });
+      expect(user.subject).toBe("user-123");
+      expect(fetched()).toEqual([jwksUrl]);
     });
   });
 
@@ -426,7 +559,7 @@ describe("SandboxTokenVerifier", () => {
         ),
       );
       expect(users.every((u) => u.subject === "user-123")).toBe(true);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetched().sort()).toEqual([JWKS_URL, SANDBOX_JWKS_URL]);
     });
 
     it.each([
@@ -434,7 +567,7 @@ describe("SandboxTokenVerifier", () => {
       ["keys object", { keys: {} }],
       ["array", []],
     ])("rejects a malformed JWKS (%s)", async (_name, body) => {
-      fetchMock.mockImplementation(async () => Response.json(body));
+      served[JWKS_URL] = body;
       await expect(
         verifier().verifyUserToken(await sign(pair, userClaims()), {
           audience: SERVICE_HOST,
@@ -443,9 +576,7 @@ describe("SandboxTokenVerifier", () => {
     });
 
     it("skips non-object JWKS entries", async () => {
-      fetchMock.mockImplementation(async () =>
-        Response.json({ keys: [null, 1, await jwk(pair, KID)] }),
-      );
+      serveKeys(null, 1, await jwk(pair, KID));
       const user = await verifier().verifyUserToken(
         await sign(pair, userClaims()),
         { audience: SERVICE_HOST },
@@ -459,18 +590,68 @@ describe("SandboxTokenVerifier", () => {
       const body = callbackBody();
       const cb = await verifier().verifyCallback({
         body,
-        signature: await sign(pair, callbackClaims(body)),
+        signature: await signCallback(callbackClaims(body)),
         aud: CALLBACK_URL,
         issuer: APP_URL,
       });
       expect(cb.host).toBe("api.github.com");
       expect(cb.port).toBe(443);
       expect(cb.identity.sandbox_id).toBe(JSON.parse(body).identity.sandbox_id);
+      expect(fetched()).toEqual([SANDBOX_JWKS_URL]);
+    });
+
+    it("rejects a key listed only in the platform JWKS", async () => {
+      const body = callbackBody();
+      await expect(
+        verifier().verifyCallback({
+          body,
+          signature: await sign(pair, callbackClaims(body)),
+        }),
+      ).rejects.toThrow("unknown signing key");
+    });
+
+    // Older LangSmith versions answer 401: the path falls into their
+    // authenticated sandbox routes.
+    it.each([401, 403])(
+      "falls back to the platform JWKS when the sandbox JWKS answers %d",
+      async (status) => {
+        delete served[SANDBOX_JWKS_URL];
+        serveKeys(await jwk(pair, KID), await jwk(callbackPair, CALLBACK_KID));
+        fetchMock.mockImplementation(async (input) => {
+          const url = String(input);
+          if (url === SANDBOX_JWKS_URL) return new Response(null, { status });
+          return url in served
+            ? Response.json(served[url])
+            : new Response(null, { status: 404 });
+        });
+        const body = callbackBody();
+        const cb = await verifier().verifyCallback({
+          body,
+          signature: await signCallback(callbackClaims(body)),
+        });
+        expect(cb.port).toBe(443);
+        expect(fetched()).toEqual([SANDBOX_JWKS_URL, JWKS_URL]);
+      },
+    );
+
+    it("falls back to the platform JWKS when the sandbox JWKS is missing", async () => {
+      delete served[SANDBOX_JWKS_URL];
+      serveKeys(await jwk(pair, KID), await jwk(callbackPair, CALLBACK_KID));
+      const body = callbackBody();
+      const cb = await verifier().verifyCallback({
+        body,
+        signature: await signCallback(callbackClaims(body)),
+      });
+      expect(cb.port).toBe(443);
+      expect(fetched()).toEqual([SANDBOX_JWKS_URL, JWKS_URL]);
     });
 
     it("rejects an RS256 callback signature", async () => {
       const rsa = await newRsaKey();
-      serveKeys(await jwk(pair, KID), await rsaJwk(rsa, RSA_KID));
+      serveCallbackKeys(
+        await jwk(callbackPair, CALLBACK_KID),
+        await rsaJwk(rsa, RSA_KID),
+      );
       const body = callbackBody();
       await expect(
         verifier().verifyCallback({
@@ -482,7 +663,7 @@ describe("SandboxTokenVerifier", () => {
 
     it("rejects an ES256 callback signature", async () => {
       const ec = await algKey(ALG_CASES[3], "ec");
-      serveKeys(await jwk(pair, KID), ec.jwk);
+      serveCallbackKeys(await jwk(callbackPair, CALLBACK_KID), ec.jwk);
       const body = callbackBody();
       await expect(
         verifier().verifyCallback({
@@ -496,7 +677,7 @@ describe("SandboxTokenVerifier", () => {
       const body = callbackBody();
       const cb = await verifier().verifyCallback({
         body: new TextEncoder().encode(body),
-        signature: await sign(pair, callbackClaims(body)),
+        signature: await signCallback(callbackClaims(body)),
         aud: CALLBACK_URL,
       });
       expect(cb.port).toBe(443);
@@ -504,7 +685,7 @@ describe("SandboxTokenVerifier", () => {
 
     it("accepts an aud predicate", async () => {
       const body = callbackBody();
-      const signature = await sign(pair, callbackClaims(body));
+      const signature = await signCallback(callbackClaims(body));
       const cb = await verifier().verifyCallback({
         body,
         signature,
@@ -524,8 +705,7 @@ describe("SandboxTokenVerifier", () => {
       const body = callbackBody();
       const cb = await verifier().verifyCallback({
         body,
-        signature: await sign(
-          pair,
+        signature: await signCallback(
           callbackClaims(body, { aud: ["https://other.example.com/cb"] }),
         ),
       });
@@ -534,7 +714,7 @@ describe("SandboxTokenVerifier", () => {
 
     it("rejects a tampered body", async () => {
       const body = callbackBody();
-      const signature = await sign(pair, callbackClaims(body));
+      const signature = await signCallback(callbackClaims(body));
       await expect(
         verifier().verifyCallback({
           body: callbackBody({ host: "evil.example.com" }),
@@ -554,7 +734,7 @@ describe("SandboxTokenVerifier", () => {
       await expect(
         verifier().verifyCallback({
           body,
-          signature: await sign(pair, callbackClaims(body, claims)),
+          signature: await signCallback(callbackClaims(body, claims)),
           aud: CALLBACK_URL,
         }),
       ).rejects.toThrow(LangSmithSandboxTokenVerificationError);

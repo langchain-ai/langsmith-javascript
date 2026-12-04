@@ -1,3 +1,4 @@
+import { getOpenAPIBaseUrl } from "../utils/api_url.js";
 import { getLangSmithEnvironmentVariable } from "../utils/env.js";
 import { LangSmithSandboxTokenVerificationError } from "./errors.js";
 
@@ -9,6 +10,7 @@ export const CALLBACK_SIGNATURE_HEADER = "X-LangSmith-Signature-JWT";
 
 const CALLBACK_SUBJECT = "langsmith-sandbox-callback";
 const JWKS_PATH = "/.well-known/jwks.json";
+const CALLBACK_JWKS_PATH = "/api/v2/sandboxes/jwks.json";
 const JWKS_TTL_MS = 300_000;
 // Bounds refetches when a token names a kid the cached set lacks.
 const JWKS_MIN_REFRESH_MS = 30_000;
@@ -52,11 +54,23 @@ export interface SandboxCallback {
 }
 
 export interface SandboxTokenVerifierConfig {
-  /** LangSmith API URL whose origin serves the JWKS. Defaults to LANGSMITH_ENDPOINT. */
+  /**
+   * LangSmith API URL. Its origin serves the platform JWKS (user token keys);
+   * `/api/v2/sandboxes/jwks.json` under it serves the sandbox
+   * callback JWKS. Defaults to LANGSMITH_ENDPOINT.
+   */
   apiUrl?: string;
-  /** Full JWKS URL; overrides `apiUrl`. */
+  /**
+   * Full platform JWKS URL; overrides `apiUrl` for user tokens. Without
+   * `apiUrl` or `callbackJwksUrl`, the callback JWKS is
+   * `/api/v2/sandboxes/jwks.json` on the same origin when this URL's
+   * path is `/.well-known/jwks.json`; for any other path, callbacks verify
+   * against this JWKS.
+   */
   jwksUrl?: string;
-  /** Timeout in milliseconds for fetching the JWKS. */
+  /** Full sandbox callback JWKS URL; overrides the URL derived from `apiUrl` or `jwksUrl`. */
+  callbackJwksUrl?: string;
+  /** Timeout in milliseconds for fetching a JWKS. */
   timeoutMs?: number;
   /**
    * Allow fetching the JWKS over plain HTTP from a non-loopback host. Anyone
@@ -215,6 +229,20 @@ function jwksUrlFrom(apiUrl: string): string {
   return new URL(JWKS_PATH, new URL(apiUrl).origin).toString();
 }
 
+function callbackJwksUrlFrom(apiUrl: string): string {
+  return `${getOpenAPIBaseUrl(apiUrl)}${CALLBACK_JWKS_PATH}`;
+}
+
+/**
+ * The sandbox callback JWKS URL beside a platform JWKS URL, or undefined when
+ * that URL is not the standard `/.well-known/jwks.json`.
+ */
+function callbackJwksUrlBeside(jwksUrl: string): string | undefined {
+  const url = new URL(jwksUrl);
+  if (url.pathname !== JWKS_PATH) return undefined;
+  return new URL(CALLBACK_JWKS_PATH, url.origin).toString();
+}
+
 function serviceHost(audience: string): string {
   return audience.includes("://") ? new URL(audience).host : audience;
 }
@@ -240,11 +268,139 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+// Statuses meaning a LangSmith does not serve a JWKS. Versions without the
+// sandbox callback JWKS answer 401: the path falls into their authenticated
+// sandbox routes.
+const NOT_SERVED_STATUSES = new Set([401, 403, 404]);
+
+/**
+ * GET a JWKS document; undefined if `notServedOk` and the server does not
+ * serve it.
+ */
+async function fetchJwks(
+  url: string,
+  timeoutMs: number,
+  notServedOk: boolean,
+): Promise<unknown> {
+  try {
+    const resp = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (notServedOk && NOT_SERVED_STATUSES.has(resp.status)) return undefined;
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.json();
+  } catch (e) {
+    fail(`failed to fetch JWKS from ${url}: ${(e as Error).message}`);
+  }
+}
+
+async function importJwks(
+  body: unknown,
+): Promise<Map<string, VerificationKey>> {
+  const entries = (body as { keys?: unknown } | null)?.keys;
+  if (!Array.isArray(entries)) {
+    fail("invalid JWKS: expected an object with a keys array");
+  }
+  const keys = new Map<string, VerificationKey>();
+  const webCrypto = subtle();
+  for (const jwk of entries as (Jwk | null)[]) {
+    if (typeof jwk !== "object" || jwk === null || !jwk.kid) continue;
+    const alg = jwkAlgorithm(jwk);
+    if (!alg) continue;
+    const { kty, crv, importParams } = ALGORITHMS[alg];
+    if (jwk.kty !== kty || jwk.crv !== crv) continue;
+    try {
+      // Import with the key's own algorithm: Web Crypto fixes the RSA hash here.
+      const key = await webCrypto.importKey(
+        "jwk",
+        {
+          kty: jwk.kty,
+          crv: jwk.crv,
+          x: jwk.x,
+          y: jwk.y,
+          n: jwk.n,
+          e: jwk.e,
+        },
+        importParams,
+        false,
+        ["verify"],
+      );
+      keys.set(jwk.kid, { alg, key });
+    } catch {
+      continue;
+    }
+  }
+  return keys;
+}
+
+interface KeySet {
+  keys: Map<string, VerificationKey>;
+  /** Read from the fallback URL because the cache's own URL is not served. */
+  fallback: boolean;
+  fetchedAt: number;
+}
+
+/**
+ * The keys one JWKS URL serves. Refetched when older than JWKS_TTL_MS, or for
+ * a kid the cached set lacks at most once per JWKS_MIN_REFRESH_MS; concurrent
+ * misses share one fetch.
+ */
+class JwksCache {
+  private set: KeySet = { keys: new Map(), fallback: false, fetchedAt: 0 };
+  private inflight?: Promise<void>;
+
+  /** `fallbackUrl`, if set, is read instead when `url` is not served. */
+  constructor(
+    private readonly url: string,
+    private readonly timeoutMs: number,
+    private readonly fallbackUrl?: string,
+  ) {}
+
+  /** The cached key set, refetched first if it is stale or lacks `kid`. */
+  async load(kid: string): Promise<KeySet> {
+    const age = Date.now() - this.set.fetchedAt;
+    const fresh = this.set.keys.has(kid) && age < JWKS_TTL_MS;
+    if (!fresh && (this.set.fetchedAt === 0 || age >= JWKS_MIN_REFRESH_MS)) {
+      this.inflight ??= this.refresh().finally(() => {
+        this.inflight = undefined;
+      });
+      await this.inflight;
+    }
+    return this.set;
+  }
+
+  async key(kid: string): Promise<VerificationKey> {
+    const entry = (await this.load(kid)).keys.get(kid);
+    if (!entry) fail(`unknown signing key: ${kid}`);
+    return entry;
+  }
+
+  private async refresh(): Promise<void> {
+    let url = this.url;
+    let fallback = false;
+    let body = await fetchJwks(
+      url,
+      this.timeoutMs,
+      this.fallbackUrl !== undefined,
+    );
+    if (body === undefined && this.fallbackUrl !== undefined) {
+      url = this.fallbackUrl;
+      fallback = true;
+      body = await fetchJwks(url, this.timeoutMs, false);
+    }
+    this.set = {
+      keys: await importJwks(body),
+      fallback,
+      fetchedAt: Date.now(),
+    };
+  }
+}
+
 /**
  * Verifies tokens LangSmith signs for code running in or behind a sandbox.
  *
- * Keys are fetched from LangSmith's JWKS endpoint and cached. Requires Web
- * Crypto Ed25519 support (Node.js 20+, Deno, Bun, Cloudflare Workers).
+ * User token keys are fetched from LangSmith's platform JWKS and callback
+ * keys from its sandbox callback JWKS; both are cached. A user token signed
+ * with a callback key is refused. Requires Web Crypto Ed25519 support
+ * (Node.js 20+, Deno, Bun, Cloudflare Workers).
  *
  * @example
  * ```typescript
@@ -265,22 +421,31 @@ function timingSafeEqual(a: string, b: string): boolean {
  * ```
  */
 export class SandboxTokenVerifier {
-  private readonly jwksUrl: string;
-  private readonly timeoutMs: number;
-  private keys = new Map<string, VerificationKey>();
-  private fetchedAt = 0;
-  private inflight?: Promise<void>;
+  private readonly platformKeys: JwksCache;
+  // Undefined when there is no callback JWKS (a `jwksUrl` with a custom
+  // path): callbacks then verify against the platform JWKS.
+  private readonly callbackKeys?: JwksCache;
 
   constructor(config: SandboxTokenVerifierConfig = {}) {
-    this.jwksUrl =
-      config.jwksUrl ??
-      jwksUrlFrom(
-        config.apiUrl ??
-          getLangSmithEnvironmentVariable("ENDPOINT") ??
-          "https://api.smith.langchain.com",
-      );
-    checkJwksUrl(this.jwksUrl, config.allowInsecureJwks ?? false);
-    this.timeoutMs = config.timeoutMs ?? 10_000;
+    const allowInsecure = config.allowInsecureJwks ?? false;
+    const timeoutMs = config.timeoutMs ?? 10_000;
+    const apiUrl =
+      config.apiUrl ??
+      getLangSmithEnvironmentVariable("ENDPOINT") ??
+      "https://api.smith.langchain.com";
+    const jwksUrl = config.jwksUrl ?? jwksUrlFrom(apiUrl);
+    const callbackJwksUrl =
+      config.callbackJwksUrl ??
+      (config.jwksUrl === undefined || config.apiUrl !== undefined
+        ? callbackJwksUrlFrom(apiUrl)
+        : callbackJwksUrlBeside(config.jwksUrl));
+    checkJwksUrl(jwksUrl, allowInsecure);
+    this.platformKeys = new JwksCache(jwksUrl, timeoutMs);
+    if (callbackJwksUrl !== undefined) {
+      checkJwksUrl(callbackJwksUrl, allowInsecure);
+      // Servers without a sandbox JWKS list callback keys in the platform JWKS.
+      this.callbackKeys = new JwksCache(callbackJwksUrl, timeoutMs, jwksUrl);
+    }
   }
 
   /**
@@ -299,6 +464,7 @@ export class SandboxTokenVerifier {
     const claims = await this.verify(
       token,
       USER_TOKEN_ALGORITHMS,
+      (kid) => this.userTokenKey(kid),
       serviceHost(options.audience),
       options.issuer,
     );
@@ -327,6 +493,7 @@ export class SandboxTokenVerifier {
     const claims = await this.verify(
       options.signature,
       CALLBACK_ALGORITHMS,
+      (kid) => (this.callbackKeys ?? this.platformKeys).key(kid),
       options.aud,
       options.issuer,
     );
@@ -358,9 +525,21 @@ export class SandboxTokenVerifier {
     return payload;
   }
 
+  /** The platform key for `kid`, refused if `kid` names a sandbox callback key. */
+  private async userTokenKey(kid: string): Promise<VerificationKey> {
+    // The platform JWKS may also list callback keys. A callback set read from
+    // the fallback is the platform JWKS itself, so it identifies none.
+    const callback = await this.callbackKeys?.load(kid);
+    if (callback && !callback.fallback && callback.keys.has(kid)) {
+      fail("token is signed with a sandbox callback key");
+    }
+    return this.platformKeys.key(kid);
+  }
+
   private async verify(
     token: string,
     algorithms: string[],
+    keyFor: (kid: string) => Promise<VerificationKey>,
     audience: AudienceMatcher | undefined,
     issuer: string | undefined,
   ): Promise<Claims> {
@@ -381,7 +560,7 @@ export class SandboxTokenVerifier {
     }
     if (typeof header.kid !== "string" || !header.kid) fail("token has no kid");
 
-    const { alg, key } = await this.key(header.kid);
+    const { alg, key } = await keyFor(header.kid);
     // The key belongs to one algorithm; the token must claim that one.
     if (header.alg !== alg) {
       fail(`unexpected signing algorithm: ${JSON.stringify(header.alg)}`);
@@ -418,69 +597,5 @@ export class SandboxTokenVerifier {
       fail("token has the wrong audience");
     }
     return claims;
-  }
-
-  private async key(kid: string): Promise<VerificationKey> {
-    const age = Date.now() - this.fetchedAt;
-    const fresh = this.keys.has(kid) && age < JWKS_TTL_MS;
-    if (!fresh && (this.fetchedAt === 0 || age >= JWKS_MIN_REFRESH_MS)) {
-      this.inflight ??= this.refresh().finally(() => {
-        this.inflight = undefined;
-      });
-      await this.inflight;
-    }
-    const entry = this.keys.get(kid);
-    if (!entry) fail(`unknown signing key: ${kid}`);
-    return entry;
-  }
-
-  private async refresh(): Promise<void> {
-    let body: unknown;
-    try {
-      const resp = await fetch(this.jwksUrl, {
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      body = await resp.json();
-    } catch (e) {
-      fail(
-        `failed to fetch JWKS from ${this.jwksUrl}: ${(e as Error).message}`,
-      );
-    }
-    const entries = (body as { keys?: unknown } | null)?.keys;
-    if (!Array.isArray(entries)) {
-      fail("invalid JWKS: expected an object with a keys array");
-    }
-    const keys = new Map<string, VerificationKey>();
-    const webCrypto = subtle();
-    for (const jwk of entries as (Jwk | null)[]) {
-      if (typeof jwk !== "object" || jwk === null || !jwk.kid) continue;
-      const alg = jwkAlgorithm(jwk);
-      if (!alg) continue;
-      const { kty, crv, importParams } = ALGORITHMS[alg];
-      if (jwk.kty !== kty || jwk.crv !== crv) continue;
-      try {
-        // Import with the key's own algorithm: Web Crypto fixes the RSA hash here.
-        const key = await webCrypto.importKey(
-          "jwk",
-          {
-            kty: jwk.kty,
-            crv: jwk.crv,
-            x: jwk.x,
-            y: jwk.y,
-            n: jwk.n,
-            e: jwk.e,
-          },
-          importParams,
-          false,
-          ["verify"],
-        );
-        keys.set(jwk.kid, { alg, key });
-      } catch {
-        continue;
-      }
-    }
-    this.keys = keys;
-    this.fetchedAt = Date.now();
   }
 }
