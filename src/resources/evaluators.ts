@@ -475,7 +475,8 @@ export interface EvaluatorCreateDecisionModelParams {
   /**
    * Call this endpoint directly instead of through the LangSmith gateway, with the
    * workspace's TYPESAFE_API_KEY or OPENAI_API_KEY secret. Required for
-   * typesafe_compatible.
+   * typesafe_compatible. For azure_openai_decisions, the Azure OpenAI resource
+   * endpoint (required), called with the AZURE_OPENAI_API_KEY secret.
    */
   base_url?: string | null;
 
@@ -496,13 +497,15 @@ export interface EvaluatorCreateDecisionModelParams {
   group_by?: 'thread_id' | null;
 
   /**
-   * How many times to retry a failed model call. openai_decisions only.
+   * How many times to retry a failed model call. openai_decisions and
+   * azure_openai_decisions only.
    */
   max_retries?: number | null;
 
   /**
    * Defaults to jev-latest for typesafe and gpt-6-luna for openai_decisions. Use
-   * semif-qwen3.5-4b for SemIf.
+   * semif-qwen3.5-4b for SemIf. For azure_openai_decisions, the deployment name
+   * (required).
    */
   model?: string | null;
 
@@ -520,9 +523,10 @@ export interface EvaluatorCreateDecisionModelParams {
 
   /**
    * typesafe for Jev and SemIf, typesafe_compatible for a TypeSafe-compatible
-   * endpoint, or openai_decisions.
+   * endpoint, openai_decisions, or azure_openai_decisions for the Decisions API on
+   * an Azure OpenAI resource.
    */
-  provider?: 'typesafe' | 'typesafe_compatible' | 'openai_decisions';
+  provider?: 'typesafe' | 'typesafe_compatible' | 'openai_decisions' | 'azure_openai_decisions';
 
   /**
    * The fraction of runs to evaluate.
@@ -537,7 +541,8 @@ export interface EvaluatorCreateDecisionModelParams {
   template_format?: 'mustache' | 'f-string';
 
   /**
-   * Seconds to wait for each model call. openai_decisions only.
+   * Seconds to wait for each model call. openai_decisions and azure_openai_decisions
+   * only.
    */
   timeout_seconds?: number | null;
 
