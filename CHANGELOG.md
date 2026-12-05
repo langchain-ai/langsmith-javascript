@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.14.6](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.5...v0.14.6) (2026-12-05)
+
+
+### Features
+
+* add Azure OpenAI as a decision-model provider ([9adba89](https://github.com/langchain-ai/langsmith-javascript/commit/9adba89e0ca8008b7fe4d7532925218cd9aa24da))
+* **sandboxes:** publish the sandbox architecture field ([acd11aa](https://github.com/langchain-ai/langsmith-javascript/commit/acd11aa37b62e3439a6d431103c0352ea6f7d289))
+
+
+### Bug Fixes
+
+* **annotation-queues:** restore legacy single-review completion for service accounts ([0db2734](https://github.com/langchain-ai/langsmith-javascript/commit/0db2734de4089fdb8557b500e7c3bf126bd0a7c7))
+
+
+### Chores
+
+* **deps-dev:** bump mongoose from 9.11.4 to 9.12.2 in /sdks/javascript ([eb0fc4b](https://github.com/langchain-ai/langsmith-javascript/commit/eb0fc4bc324e98a528ac7519656a00855c607c0f))
+
+
+### Build System
+
+* **sdk:** patch fast-xml-parser in the JavaScript SDK lockfile ([bbcac49](https://github.com/langchain-ai/langsmith-javascript/commit/bbcac493363b0a657c3fc99828c80e2392a1428c))
+
 ## [0.14.5](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.4...v0.14.5) (2026-12-04)
 
 
