@@ -6,6 +6,21 @@ CHANGELOG.md
 # don't format tsc output, will break source maps
 /dist
 
+/scripts/utils/attw-report.cjs
+/src/client.ts
+/src/core/pagination.ts
+/src/internal/detect-platform.ts
+/src/internal/to-file.ts
+/src/resources/datasets/datasets.ts
+/src/resources/evaluators.ts
+/src/resources/issues.ts
+/src/resources/online-evaluators.ts
+/src/resources/repos/directories.ts
+/src/resources/runs/runs.ts
+/src/resources/sessions.ts
+/tests/index.test.ts
+/tests/uploads.test.ts
+
 # vendored / fixtures (hand-written SDK)
 /src/lib/utils/chalk
 /src/lib/utils/console-table-printer

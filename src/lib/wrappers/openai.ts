@@ -261,8 +261,7 @@ function isChatCompletionUsage(
 
 function processChatCompletion(outputs: KVMap): KVMap {
   const openAICompletion = outputs as
-    | OpenAI.ChatCompletion
-    | OpenAI.Responses.Response;
+    OpenAI.ChatCompletion | OpenAI.Responses.Response;
   const recognizedServiceTier = ["priority", "flex"].includes(
     openAICompletion.service_tier ?? "",
   )

@@ -2218,8 +2218,8 @@ describe.each(ENDPOINT_TYPES)(
           call[0]?.includes?.("Error exporting batch") &&
           call[1]?.message?.includes?.("Queue size limit"),
       );
-      const warnCalled = consoleWarnSpy.mock.calls.some(
-        (call) => call[0]?.includes?.("Queue size limit"),
+      const warnCalled = consoleWarnSpy.mock.calls.some((call) =>
+        call[0]?.includes?.("Queue size limit"),
       );
 
       expect(errorCalled || warnCalled).toBe(true);
@@ -2395,8 +2395,8 @@ describe.each(ENDPOINT_TYPES)(
           call[0]?.includes?.("Error exporting batch") &&
           call[1]?.message?.includes?.("TimeoutError"),
       );
-      const warnCalled = consoleWarnSpy.mock.calls.some(
-        (call) => call[0]?.includes?.("TimeoutError"),
+      const warnCalled = consoleWarnSpy.mock.calls.some((call) =>
+        call[0]?.includes?.("TimeoutError"),
       );
 
       expect(errorCalled || warnCalled).toBe(true);

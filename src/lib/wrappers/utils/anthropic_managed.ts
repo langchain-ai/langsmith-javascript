@@ -486,7 +486,7 @@ async function createManagedAgentChildRuns(
 
       const usageMetadata = createUsageMetadata(event.model_usage);
       const startTime = startEvent
-        ? getProcessedAtMillis(startEvent) ?? Date.now()
+        ? (getProcessedAtMillis(startEvent) ?? Date.now())
         : Date.now();
 
       childSpecs.push({
@@ -509,8 +509,7 @@ async function createManagedAgentChildRuns(
                 ? {
                     ls_invocation_params: {
                       ...((metadata.ls_invocation_params as
-                        | KVMap
-                        | undefined) ?? {}),
+                        KVMap | undefined) ?? {}),
                       model_config: modelConfig,
                     },
                   }
@@ -577,8 +576,8 @@ async function createManagedAgentChildRuns(
         : "ManagedAgentTool";
     const startTime =
       pendingToolUse != null
-        ? getProcessedAtMillis(result) ?? Date.now()
-        : getProcessedAtMillis(toolUseForRun) ?? Date.now();
+        ? (getProcessedAtMillis(result) ?? Date.now())
+        : (getProcessedAtMillis(toolUseForRun) ?? Date.now());
     const index =
       pendingToolUse != null
         ? chunks.all.indexOf(result)
@@ -591,7 +590,7 @@ async function createManagedAgentChildRuns(
         const resultArgs = [
           { event: result, content: result.content },
           result.is_error
-            ? getManagedAgentText(result.content) ?? "Tool execution failed"
+            ? (getManagedAgentText(result.content) ?? "Tool execution failed")
             : undefined,
           getProcessedAtMillis(result),
         ] as [

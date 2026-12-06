@@ -100,13 +100,7 @@ interface TracingProcessor {
 }
 
 type RunTypeT =
-  | "tool"
-  | "chain"
-  | "llm"
-  | "retriever"
-  | "embedding"
-  | "prompt"
-  | "parser";
+  "tool" | "chain" | "llm" | "retriever" | "embedding" | "prompt" | "parser";
 
 /**
  * Parse inputs or outputs into a dictionary format.
@@ -469,15 +463,13 @@ function createResponsesUsageMetadata(
   const outputTokenDetails: Record<string, number> = {};
 
   const inputDetails = usage.input_tokens_details as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (inputDetails && typeof inputDetails.cached_tokens === "number") {
     inputTokenDetails.cache_read = inputDetails.cached_tokens;
   }
 
   const outputDetails = usage.output_tokens_details as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (outputDetails && typeof outputDetails.reasoning_tokens === "number") {
     outputTokenDetails.reasoning = outputDetails.reasoning_tokens;
   }

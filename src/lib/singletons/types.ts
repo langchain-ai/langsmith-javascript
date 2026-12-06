@@ -3,11 +3,12 @@ import { ROOT } from "./traceable.js";
 import { _LC_CONTEXT_VARIABLES_KEY } from "./constants.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SmartPromise<T> = T extends AsyncIterable<any>
-  ? T
-  : T extends Promise<unknown>
+type SmartPromise<T> =
+  T extends AsyncIterable<any>
     ? T
-    : Promise<T>;
+    : T extends Promise<unknown>
+      ? T
+      : Promise<T>;
 type WrapArgReturnPair<Pair> = Pair extends [
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   infer Args extends any[],

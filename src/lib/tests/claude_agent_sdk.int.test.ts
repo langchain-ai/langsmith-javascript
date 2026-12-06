@@ -603,8 +603,9 @@ describe("wrapClaudeAgentSDK - Real API Integration", () => {
         },
       }),
     );
-    const sessionId = firstMessages.find((message) => message.session_id)
-      ?.session_id;
+    const sessionId = firstMessages.find(
+      (message) => message.session_id,
+    )?.session_id;
     expect(sessionId).toBeDefined();
 
     const { client, callSpy } = mockClient();

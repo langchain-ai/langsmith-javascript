@@ -47,9 +47,8 @@ class MockWebSocket extends EventEmitter {
 
 jest.unstable_mockModule("ws", () => ({ default: MockWebSocket }));
 
-const { runWsStream, reconnectWsStream } = await import(
-  "../sandbox/ws_execute.js"
-);
+const { runWsStream, reconnectWsStream } =
+  await import("../sandbox/ws_execute.js");
 const { CommandHandle } = await import("../sandbox/command_handle.js");
 
 async function rejectedUpgrade(statusCode: number): Promise<unknown> {

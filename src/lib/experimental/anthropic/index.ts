@@ -149,9 +149,7 @@ function wrapClaudeAgentQuery<
         };
 
         const prompt = toJSON(inputs.prompt) as
-          | string
-          | Iterable<SDKUserMessage>
-          | undefined;
+          string | Iterable<SDKUserMessage> | undefined;
 
         const options: Record<string, unknown> | undefined =
           inputs.options != null

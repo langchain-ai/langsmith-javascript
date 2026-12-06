@@ -91,8 +91,7 @@ export type _ComparativeEvaluator = (args: {
 }) => ComparisonEvaluationResultRow | Promise<ComparisonEvaluationResultRow>;
 
 export type ComparativeEvaluator =
-  | _ComparativeEvaluatorLegacy
-  | _ComparativeEvaluator;
+  _ComparativeEvaluatorLegacy | _ComparativeEvaluator;
 
 export interface EvaluateComparativeOptions {
   /**
@@ -150,8 +149,7 @@ export interface ComparisonEvaluationResults {
 /** @deprecated Use `evaluate` and pass two experiments as targets. */
 export async function evaluateComparative(
   experiments:
-    | Array<string>
-    | Array<Promise<ExperimentResults> | ExperimentResults>,
+    Array<string> | Array<Promise<ExperimentResults> | ExperimentResults>,
   options: EvaluateComparativeOptions,
 ): Promise<ComparisonEvaluationResults> {
   if (experiments.length < 2) {

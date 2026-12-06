@@ -2469,8 +2469,7 @@ describe("Client", () => {
   describe("tracingSamplingRate is reported on runs", () => {
     const metadataOf = (run: RunCreate, rate?: number) =>
       mergeRuntimeEnvIntoRun(run, undefined, false, rate).extra?.metadata as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
 
     const run = (): RunCreate => ({
       id: uuid(),

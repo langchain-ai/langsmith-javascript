@@ -50,7 +50,9 @@ const createMockSDK = () => {
   ): AsyncGenerator<MockSDKMessage, void, unknown> {
     // Simulate system message
     const prompt =
-      typeof params.prompt === "string" ? [params.prompt] : params.prompt ?? [];
+      typeof params.prompt === "string"
+        ? [params.prompt]
+        : (params.prompt ?? []);
 
     for await (const message of prompt) {
       inputSpy(message, { createdAt: Date.now() });

@@ -265,7 +265,7 @@ export function LangSmithTelemetry(
     const content =
       typeof artifact === "string"
         ? artifact
-        : JSON.stringify(artifact) ?? String(artifact);
+        : (JSON.stringify(artifact) ?? String(artifact));
     return {
       role: "tool",
       content,

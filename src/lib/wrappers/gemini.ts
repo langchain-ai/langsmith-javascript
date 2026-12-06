@@ -198,7 +198,7 @@ function processGeminiInputs(inputs: KVMap): KVMap {
 
         let role = "role" in content ? content.role : "user";
         if (role === "model") role = "assistant";
-        const parts = isContent(content) ? content.parts ?? [] : [content];
+        const parts = isContent(content) ? (content.parts ?? []) : [content];
 
         const textParts: string[] = [];
         const contentParts: Array<Record<string, unknown>> = [];
@@ -263,8 +263,7 @@ function processGeminiInputs(inputs: KVMap): KVMap {
 
 function processGeminiOutputs(outputs: Record<string, unknown>): KVMap {
   const response = (outputs?.outputs || outputs) as
-    | GenerateContentResponse
-    | undefined;
+    GenerateContentResponse | undefined;
 
   if (!response) {
     return { content: "", role: "assistant" };
@@ -401,8 +400,7 @@ function _getGeminiInvocationParams(
   payload: Record<string, unknown>,
 ): InvocationParamsSchema {
   const config = (payload?.[0] || payload) as
-    | GenerateContentParameters
-    | undefined;
+    GenerateContentParameters | undefined;
 
   return {
     ls_provider: "google",

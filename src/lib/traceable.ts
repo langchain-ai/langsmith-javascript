@@ -96,8 +96,9 @@ function maybeCreateOtelContext<T>(
         },
         () => {
           if (activeTraceId === undefined || forceOTELRoot) {
-            const otelSpanId = otel_trace.getActiveSpan()?.spanContext()
-              ?.spanId;
+            const otelSpanId = otel_trace
+              .getActiveSpan()
+              ?.spanContext()?.spanId;
             if (otelSpanId) {
               const langsmithTraceId = getUuidFromOtelSpanId(otelSpanId);
               // Must refetch from our primary async local storage
@@ -376,14 +377,12 @@ const getTracingRunTree = <Args extends unknown[]>(
   runTree: RunTree,
   inputs: Args,
   getInvocationParams:
-    | ((...args: Args) => InvocationParamsSchema | undefined)
-    | undefined,
+    ((...args: Args) => InvocationParamsSchema | undefined) | undefined,
   processInputs: (
     inputs: Readonly<ProcessInputs<Args>>,
   ) => KVMap | Promise<KVMap>,
   extractAttachments:
-    | ((...args: Args) => [Attachments | undefined, KVMap])
-    | undefined,
+    ((...args: Args) => [Attachments | undefined, KVMap]) | undefined,
 ): RunTree | ContextPlaceholder => {
   if (!isEnvTracingEnabled(runTree.tracingEnabled)) {
     return { tracingEnabled: runTree.tracingEnabled };

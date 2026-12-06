@@ -125,9 +125,9 @@ export type RunEvaluatorLike =
 /**
  * Wraps an evaluator function + implements the RunEvaluator interface.
  */
-export class DynamicRunEvaluator<Func extends (...args: any[]) => any>
-  implements RunEvaluator
-{
+export class DynamicRunEvaluator<
+  Func extends (...args: any[]) => any,
+> implements RunEvaluator {
   func: Func;
 
   constructor(evaluator: Func) {

@@ -54,10 +54,7 @@ export type SDKResultMessage = {
   usage: Record<string, any>;
 };
 export type SDKMessage =
-  | SDKAssistantMessage
-  | SDKUserMessage
-  | SDKSystemMessage
-  | SDKResultMessage;
+  SDKAssistantMessage | SDKUserMessage | SDKSystemMessage | SDKResultMessage;
 export type ModelUsage = { [key: string]: any };
 export type QueryOptions = { [key: string]: any };
 

@@ -44,13 +44,11 @@ type StandardTargetT<TInput = any, TOutput = KVMap> =
   | { invoke: (input: TInput, config?: TargetConfigT) => Promise<TOutput> };
 
 type ComparativeTargetT =
-  | Array<string>
-  | Array<Promise<ExperimentResults> | ExperimentResults>;
+  Array<string> | Array<Promise<ExperimentResults> | ExperimentResults>;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type TargetT<TInput = any, TOutput = KVMap> =
-  | StandardTargetT<TInput, TOutput>
-  | ComparativeTargetT;
+  StandardTargetT<TInput, TOutput> | ComparativeTargetT;
 
 // Data format: dataset-name, dataset_id, or examples
 export type DataT = string | AsyncIterable<Example> | Example[];
@@ -507,8 +505,8 @@ export class _ExperimentManager {
     // selection the uploaded count isn't known up front, so leave it unset
     // rather than leave the experiment stuck below 100%.
     const selectsRuns = typeof this._uploadRuns === "function";
-    const numExamples = selectsRuns ? null : this._numExamples ?? null;
-    const numRepetitions = selectsRuns ? null : this._numRepetitions ?? null;
+    const numExamples = selectsRuns ? null : (this._numExamples ?? null);
+    const numRepetitions = selectsRuns ? null : (this._numRepetitions ?? null);
     const evaluatorKeys = this._evaluatorKeys ?? null;
     for (let i = 0; i < 10; i++) {
       try {
@@ -1725,6 +1723,6 @@ function _isCallable(
 ): target is StandardTargetT {
   return Boolean(
     typeof target === "function" ||
-      ("invoke" in target && typeof target.invoke === "function"),
+    ("invoke" in target && typeof target.invoke === "function"),
   );
 }

@@ -496,7 +496,7 @@ const _getGenerateTextWrapperConfig = ({
             content: content ?? outputs.outputs.text,
             role: "assistant",
           },
-          resolvedLsConfig?.traceResponseMetadata ?? traceResponseMetadata
+          (resolvedLsConfig?.traceResponseMetadata ?? traceResponseMetadata)
             ? { steps }
             : undefined,
         );

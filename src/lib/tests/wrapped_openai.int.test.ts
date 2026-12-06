@@ -248,8 +248,7 @@ test("chat completions with tool calling", async () => {
   });
   const removeToolCallId = (
     choices:
-      | OpenAI.ChatCompletion.Choice[]
-      | OpenAI.ChatCompletionChunk.Choice[][],
+      OpenAI.ChatCompletion.Choice[] | OpenAI.ChatCompletionChunk.Choice[][],
   ) => {
     if (Array.isArray(choices[0])) {
       return (choices as OpenAI.ChatCompletionChunk.Choice[][]).map(

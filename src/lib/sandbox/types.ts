@@ -534,8 +534,7 @@ interface AwsRoleAuthConfig {
 /** AWS auth rule for sandbox proxy SigV4 signing. */
 export interface SandboxAwsAuthRule<
   Auth extends AwsStaticAuthConfig | AwsRoleAuthConfig =
-    | AwsStaticAuthConfig
-    | AwsRoleAuthConfig,
+    AwsStaticAuthConfig | AwsRoleAuthConfig,
 > {
   /** Rule name. */
   name: string;
@@ -729,10 +728,7 @@ export interface ContextHubMountSpec {
 
 /** Sandbox mount specification. */
 export type SandboxMount =
-  | S3MountSpec
-  | GCSMountSpec
-  | GitMountSpec
-  | ContextHubMountSpec;
+  S3MountSpec | GCSMountSpec | GitMountSpec | ContextHubMountSpec;
 
 /** AWS credentials used by the backend to authenticate S3 mounts. */
 export interface SandboxAwsMountAuthConfig {

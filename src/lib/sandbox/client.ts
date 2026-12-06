@@ -1220,7 +1220,7 @@ export class SandboxClient {
     const resolvedOptions =
       typeof fsCapacityBytesOrOptions === "number"
         ? options
-        : fsCapacityBytesOrOptions ?? options;
+        : (fsCapacityBytesOrOptions ?? options);
     const {
       context = ".",
       buildArgs,
