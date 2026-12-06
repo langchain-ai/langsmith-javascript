@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": ["dist/src"],
-  "exclude": ["**/*.mts"],
+  "exclude": ["**/*.mts", "dist/src/lib/vitest/reporter.ts"],
   "compilerOptions": {
     "rootDir": "./dist/src",
     "paths": {

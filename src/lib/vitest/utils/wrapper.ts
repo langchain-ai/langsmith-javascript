@@ -9,19 +9,21 @@ import { generateWrapperFromJestlikeMethods } from "../../utils/jestlike/index.j
 import { logFeedback, logOutputs } from "../../utils/jestlike/index.js";
 import { wrapEvaluator } from "../../utils/jestlike/vendor/evaluatedBy.js";
 
-interface CustomMatchers<R = unknown> {
+type AsyncAssertion = Assertion<Promise<void>>["resolves"];
+
+interface CustomMatchers {
   toBeRelativeCloseTo(
     expected: string,
     options?: RelativeCloseToMatcherOptions,
-  ): Promise<R>;
+  ): Promise<void>;
   toBeAbsoluteCloseTo(
     expected: string,
     options?: AbsoluteCloseToMatcherOptions,
-  ): Promise<R>;
+  ): Promise<void>;
   toBeSemanticCloseTo(
     expected: string,
     options?: SemanticCloseToMatcherOptions,
-  ): Promise<R>;
+  ): Promise<void>;
   /**
    * Matcher that runs an evaluator with actual outputs and reference outputs from some run,
    * and asserts the evaluator's output `score` based on subsequent matchers.
@@ -57,15 +59,11 @@ interface CustomMatchers<R = unknown> {
    * });
    * ```
    */
-  evaluatedBy(evaluator: SimpleEvaluator): Assertion<Promise<R>> & {
-    not: Assertion<Promise<R>>;
-    resolves: Assertion<Promise<R>>;
-    rejects: Assertion<Promise<R>>;
-  };
+  evaluatedBy(evaluator: SimpleEvaluator): AsyncAssertion;
 }
 
 declare module "vitest" {
-  interface Assertion<T = any> extends CustomMatchers<T> {}
+  interface Assertion extends CustomMatchers {}
   interface AsymmetricMatchersContaining extends CustomMatchers {}
 }
 

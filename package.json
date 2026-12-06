@@ -93,7 +93,7 @@
     "typedoc-plugin-expand-object-like-types": "^0.1.2",
     "typescript": "5.8.3",
     "typescript-eslint": "8.73.0",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.0",
     "ws": "^8.19.0",
     "zod": "^4.6.7"
   },

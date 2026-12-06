@@ -3,17 +3,37 @@ import LangSmithEvalReporter from "../vitest/reporter.js";
 import { printReporterTable } from "../utils/jestlike/reporter.js";
 import { printVitestTestModulesReporterTable } from "../vitest/utils/reporter.js";
 
-vi.mock("vitest/reporters", () => ({
-  DefaultReporter: class {
-    onTestRunEnd() {}
-  },
+vi.mock("../vitest/utils/esm.mjs", () => ({
+  importVitestModule: async () => ({
+    DefaultReporter: class {
+      onTestRunEnd() {}
+    },
+  }),
 }));
 
 vi.mock("../utils/jestlike/reporter.js", () => ({
   printReporterTable: vi.fn(),
 }));
 
-test("reports iterable Vitest 4 results once when both lifecycle hooks run", async () => {
+test("uses the legacy reporter when vitest/node lacks DefaultReporter", async () => {
+  class LegacyDefaultReporter {}
+  vi.doMock("../vitest/utils/esm.mjs", () => ({
+    importVitestModule: async (entrypoint: string) =>
+      entrypoint === "reporters"
+        ? { DefaultReporter: LegacyDefaultReporter }
+        : {},
+  }));
+  vi.resetModules();
+  try {
+    const { default: Reporter } = await import("../../vitest/reporter.mjs");
+    expect(new Reporter()).toBeInstanceOf(LegacyDefaultReporter);
+  } finally {
+    vi.doUnmock("../vitest/utils/esm.mjs");
+    vi.resetModules();
+  }
+});
+
+test("reports iterable Vitest results once when both lifecycle hooks run", async () => {
   vi.mocked(printReporterTable).mockClear();
   const modules = [
     {

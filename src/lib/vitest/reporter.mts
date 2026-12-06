@@ -5,14 +5,15 @@ import {
 } from "./utils/reporter.js";
 import { importVitestModule } from "./utils/esm.mjs";
 
-const vitestReporters = await importVitestModule("reporters");
-const DefaultReporter = vitestReporters.DefaultReporter;
+const DefaultReporter =
+  (await importVitestModule("node")).DefaultReporter ??
+  (await importVitestModule("reporters")).DefaultReporter;
 
 class LangSmithEvalReporter extends DefaultReporter {
   private skipOnFinished = false;
 
   async onFinished(files: unknown[], errors: unknown[]) {
-    super.onFinished(files, errors);
+    super.onFinished?.(files, errors);
 
     // Vitest 3.x will call `onFinished` after `onTestRunEnd`,
     // thus we need to gate this to avoid double printing.
