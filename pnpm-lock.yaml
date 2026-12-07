@@ -83,8 +83,8 @@ importers:
         specifier: ^10.5.0
         version: 10.6.0
       '@google/genai':
-        specifier: ^2.0.1
-        version: 2.23.0(@modelcontextprotocol/sdk@1.32.0(@cfworker/json-schema@4.1.6)(zod@4.6.7))
+        specifier: ^3.3.0
+        version: 3.3.0(@modelcontextprotocol/sdk@1.32.0(@cfworker/json-schema@4.1.6)(zod@4.6.7))
       '@jest/globals':
         specifier: ^30.4.1
         version: 30.5.2
@@ -1368,12 +1368,12 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@google/genai@2.23.0':
+  '@google/genai@3.3.0':
     resolution:
       {
-        integrity: sha512-NFMzktoZ7jJg9AA3vUbWZocnkQP6DSGzL21ORwdVcBWkHli3k7v6B9zy07M4bTiKDAyIWfUh2J/oLYxCu0hNpQ==,
+        integrity: sha512-XLjXedj0X8UrULZz1GnlTMSQxBDFdr+NCKZkOBaSVVYqmK30C6FCnKW31Ppn0ItO9DpNspCHFui257kPNpumKQ==,
       }
-    engines: { node: '>=20.0.0' }
+    engines: { node: '>=22.0.0' }
     peerDependencies:
       '@modelcontextprotocol/sdk': 1.32.0
     peerDependenciesMeta:
@@ -9694,7 +9694,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@google/genai@2.23.0(@modelcontextprotocol/sdk@1.32.0(@cfworker/json-schema@4.1.6)(zod@4.6.7))':
+  '@google/genai@3.3.0(@modelcontextprotocol/sdk@1.32.0(@cfworker/json-schema@4.1.6)(zod@4.6.7))':
     dependencies:
       google-auth-library: 10.9.1
       p-retry: 4.6.2
