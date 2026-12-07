@@ -23,6 +23,7 @@ const config: Config = {
       ],
       testMatch: ['<rootDir>/tests/**/*.test.ts'],
       testPathIgnorePatterns: ['scripts'],
+      setupFilesAfterEnv: ['<rootDir>/jest.stainless.setup.cjs'],
     },
     {
       // langsmith-sdk's jest.config.cjs, for the hand-written code under src/lib.
