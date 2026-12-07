@@ -88,6 +88,17 @@ const mcpServers = (extra: Record<string, unknown> = {}) => [
   },
 ];
 
+test.each([undefined, 0, 0.7])(
+  "traces legacy temperature metadata when temperature is %s",
+  async (temperature) => {
+    const { runs } = await traceCreate(
+      temperature === undefined ? {} : { temperature },
+    );
+
+    expect(runs[0].extra.metadata.ls_temperature).toBe(temperature);
+  },
+);
+
 describe("mcp_servers credentials are masked before tracing", () => {
   test("authorization_token never reaches the uploaded run", async () => {
     const { runs, wire } = await traceCreate({ mcp_servers: mcpServers() });

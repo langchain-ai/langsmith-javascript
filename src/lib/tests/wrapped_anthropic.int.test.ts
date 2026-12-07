@@ -1325,7 +1325,9 @@ describe.skip("Claude Managed Agents - requires Anthropic API key", () => {
           toolResultEvents.push(event);
         }
         if (event.type === "agent.message") {
-          assistantText += event.content.map((block) => block.text).join("");
+          assistantText += event.content
+            .map((block) => (block.type === "text" ? block.text : ""))
+            .join("");
         } else if (event.type === "session.error") {
           throw new Error(
             `Managed agent session error: ${event.error?.message ?? "unknown"}`,
@@ -1463,7 +1465,9 @@ describe.skip("Claude Managed Agents - requires Anthropic API key", () => {
         ) {
           webSearchToolResultEvents.push(event);
         } else if (event.type === "agent.message") {
-          assistantText += event.content.map((block) => block.text).join("");
+          assistantText += event.content
+            .map((block) => (block.type === "text" ? block.text : ""))
+            .join("");
         } else if (event.type === "session.error") {
           throw new Error(
             `Managed agent web search session error: ${
@@ -1603,7 +1607,9 @@ describe.skip("Claude Managed Agents - requires Anthropic API key", () => {
         } else if (event.type === "agent.mcp_tool_result") {
           mcpToolResultEvents.push(event);
         } else if (event.type === "agent.message") {
-          assistantText += event.content.map((block) => block.text).join("");
+          assistantText += event.content
+            .map((block) => (block.type === "text" ? block.text : ""))
+            .join("");
         } else if (event.type === "session.error") {
           throw new Error(
             `Managed agent MCP session error: ${
@@ -1784,7 +1790,7 @@ describe.skip("Claude Managed Agents - requires Anthropic API key", () => {
         });
         const eventsById = new Map<string, any>();
         for await (const event of stream) {
-          if (event.id) eventsById.set(event.id, event);
+          if ("id" in event && event.id) eventsById.set(event.id, event);
           if (event.type === "session.status_idle") {
             if (event.stop_reason?.type === "requires_action") {
               await anthropic.beta.sessions.events.send(fixture.session.id, {
@@ -2058,7 +2064,7 @@ test("prepopulated invocation params are merged and runtime params override", as
     client,
     tracingEnabled: true,
     metadata: {
-      ls_invocation_params: { top_k: 100, env: "test", team: "qa" },
+      ls_invocation_params: { stream: true, env: "test", team: "qa" },
       custom_key: "custom_value",
       version: "1.0.0",
     },
@@ -2067,7 +2073,7 @@ test("prepopulated invocation params are merged and runtime params override", as
   await wrappedClient.messages.create({
     messages: [{ role: "user", content: "Say 'hello'" }],
     model: "claude-haiku-4-5",
-    top_k: 40, // Should override prepopulated top_k=100
+    stream: false,
     max_tokens: 10,
   });
 
@@ -2086,8 +2092,7 @@ test("prepopulated invocation params are merged and runtime params override", as
   const metadata = postBody.extra?.metadata;
   const lsInvocationParams = metadata?.ls_invocation_params;
 
-  // Runtime top_k should override prepopulated top_k
-  expect(lsInvocationParams?.top_k).toBe(40);
+  expect(lsInvocationParams?.stream).toBe(false);
   // Prepopulated params without conflicts should still be there
   expect(lsInvocationParams?.env).toBe("test");
   expect(lsInvocationParams?.team).toBe("qa");

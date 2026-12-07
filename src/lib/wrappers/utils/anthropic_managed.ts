@@ -345,10 +345,15 @@ function stripLangSmithExtraFromRequestOptions<T>(options: T): T {
 function getProcessedAtMillis(
   event: BetaManagedAgentsStreamSessionEvents | undefined,
 ): number | undefined {
-  if (!event) return undefined;
-  return typeof event.processed_at === "string"
-    ? Date.parse(event.processed_at)
-    : undefined;
+  if (
+    event &&
+    "processed_at" in event &&
+    typeof event.processed_at === "string"
+  ) {
+    const millis = Date.parse(event.processed_at);
+    return Number.isFinite(millis) ? millis : undefined;
+  }
+  return undefined;
 }
 
 function getFirstProcessedAtMillis(

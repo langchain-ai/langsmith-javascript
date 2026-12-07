@@ -175,6 +175,10 @@ describe("wrapAnthropic Claude Managed Agents", () => {
         processed_at: "2026-04-01T00:00:02.500Z",
       },
       {
+        type: "event_start",
+        event: { id: "sevt_msg", type: "agent.message" },
+      },
+      {
         id: "sevt_msg",
         type: "agent.message",
         content: [{ type: "text", text: "Created fibonacci.txt" }],
@@ -214,7 +218,11 @@ describe("wrapAnthropic Claude Managed Agents", () => {
 
     await client.awaitPendingTraceBatches();
 
-    expect(seenEvents).toHaveLength(10);
+    expect(seenEvents).toHaveLength(11);
+    expect(seenEvents).toContainEqual({
+      type: "event_start",
+      event: { id: "sevt_msg", type: "agent.message" },
+    });
     expect(fakeAnthropic.beta.sessions.events.stream).toHaveBeenCalledWith(
       "sesn_123",
     );

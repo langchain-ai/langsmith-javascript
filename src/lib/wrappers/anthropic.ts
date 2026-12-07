@@ -444,7 +444,10 @@ export const wrapAnthropic = <T extends AnthropicType>(
         ls_model_type: "chat",
         ls_model_name: params.model,
         ls_max_tokens: params.max_tokens ?? undefined,
-        ls_temperature: params.temperature ?? undefined,
+        ls_temperature:
+          "temperature" in params && typeof params.temperature === "number"
+            ? params.temperature
+            : undefined,
         ls_stop,
         ls_invocation_params: {
           ...prepopulatedInvocationParams,
