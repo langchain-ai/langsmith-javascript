@@ -3694,13 +3694,13 @@ export class Client implements LangSmithTracingClientInterface {
     });
   }
 
-  /** @deprecated Use `client.runs.retrieve()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-retrieve for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.runs.retrieve()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-retrieve for the migration guide. Will be removed after Feb 15, 2027. */
   public async readRun(
     runId: string,
     { loadChildRuns }: { loadChildRuns: boolean } = { loadChildRuns: false },
   ): Promise<Run> {
     warnOnce(
-      "readRun() is deprecated and will be removed after Jan 31, 2027. " +
+      "readRun() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.retrieve() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-retrieve for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_READ_RUN" },
@@ -3728,7 +3728,7 @@ export class Client implements LangSmithTracingClientInterface {
     return run;
   }
 
-  /** @deprecated Use `client.runs.getURL()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-get-url for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.runs.getURL()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-get-url for the migration guide. Will be removed after Feb 15, 2027. */
   public async getRunUrl({
     runId,
     run,
@@ -3748,7 +3748,7 @@ export class Client implements LangSmithTracingClientInterface {
     address?: Address;
   }): Promise<string> {
     warnOnce(
-      "getRunUrl() is deprecated and will be removed after Jan 31, 2027. " +
+      "getRunUrl() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.getURL() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-runs#runs-get-url for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_GET_RUN_URL" },
@@ -3847,7 +3847,7 @@ export class Client implements LangSmithTracingClientInterface {
 
   /**
    * List runs from the LangSmith server.
-   * @deprecated Use `client.runs.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-query-runs#runs-query for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.runs.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-query-runs#runs-query for the migration guide. Will be removed after Feb 15, 2027.
    * @param projectId - The ID of the project to filter by.
    * @param projectName - The name of the project to filter by.
    * @param parentRunId - The ID of the parent run to filter by.
@@ -3930,7 +3930,7 @@ export class Client implements LangSmithTracingClientInterface {
    */
   public async *listRuns(props: ListRunsParams): AsyncIterable<Run> {
     warnOnce(
-      "listRuns() is deprecated and will be removed after Jan 31, 2027. " +
+      "listRuns() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.query() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-query-runs#runs-query for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_LIST_RUNS" },
@@ -4060,10 +4060,10 @@ export class Client implements LangSmithTracingClientInterface {
     }
   }
 
-  /** @deprecated Use `client.threads.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.threads.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide. Will be removed after Feb 15, 2027. */
   public async *listGroupRuns(props: GroupRunsParams): AsyncIterable<Thread> {
     warnOnce(
-      "listGroupRuns() is deprecated and will be removed after Jan 31, 2027. " +
+      "listGroupRuns() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.threads.query() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide.",
       {
@@ -4144,10 +4144,10 @@ export class Client implements LangSmithTracingClientInterface {
     }
   }
 
-  /** @deprecated Use `client.threads.listTraces()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-list-traces for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.threads.listTraces()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-list-traces for the migration guide. Will be removed after Feb 15, 2027. */
   public async *readThread(props: ReadThreadParams): AsyncIterable<Run> {
     warnOnce(
-      "readThread() is deprecated and will be removed after Jan 31, 2027. " +
+      "readThread() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.threads.listTraces() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-list-traces for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_READ_THREAD" },
@@ -4183,12 +4183,12 @@ export class Client implements LangSmithTracingClientInterface {
     });
   }
 
-  /** @deprecated Use `client.threads.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.threads.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide. Will be removed after Feb 15, 2027. */
   public async listThreads(
     props: ListThreadsParams,
   ): Promise<ListThreadsItem[]> {
     warnOnce(
-      "listThreads() is deprecated and will be removed after Jan 31, 2027. " +
+      "listThreads() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.threads.query() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads#threads-query for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_LIST_THREADS" },
@@ -4415,13 +4415,13 @@ export class Client implements LangSmithTracingClientInterface {
     return result;
   }
 
-  /** @deprecated Use `client.runs.share.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.runs.share.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
   public async shareRun(
     runId: string,
     { shareId }: { shareId?: string } = {},
   ): Promise<string> {
     warnOnce(
-      "shareRun() is deprecated and will be removed after Jan 31, 2027. " +
+      "shareRun() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.share.create() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_SHARE_RUN" },
@@ -4450,10 +4450,10 @@ export class Client implements LangSmithTracingClientInterface {
     return `${this.getHostUrl()}/public/${result["share_token"]}/r`;
   }
 
-  /** @deprecated Use `client.runs.share.delete()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.runs.share.delete()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
   public async unshareRun(runId: string): Promise<void> {
     warnOnce(
-      "unshareRun() is deprecated and will be removed after Jan 31, 2027. " +
+      "unshareRun() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.share.delete() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_UNSHARE_RUN" },
@@ -4471,10 +4471,10 @@ export class Client implements LangSmithTracingClientInterface {
     });
   }
 
-  /** @deprecated Use `client.runs.retrieve({ selects: ["SHARE_URL"] })` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.runs.retrieve({ selects: ["SHARE_URL"] })` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
   public async readRunSharedLink(runId: string): Promise<string | undefined> {
     warnOnce(
-      "readRunSharedLink() is deprecated and will be removed after Jan 31, 2027. " +
+      "readRunSharedLink() is deprecated and will be removed after Feb 15, 2027. " +
         'Use client.runs.retrieve({ selects: ["SHARE_URL"] }) instead. ' +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide.",
       {
@@ -4500,7 +4500,7 @@ export class Client implements LangSmithTracingClientInterface {
     return `${this.getHostUrl()}/public/${result["share_token"]}/r`;
   }
 
-  /** @deprecated Use `client.public.runs.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Jan 31, 2027. */
+  /** @deprecated Use `client.public.runs.query()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
   public async listSharedRuns(
     shareToken: string,
     {
@@ -4510,7 +4510,7 @@ export class Client implements LangSmithTracingClientInterface {
     } = {},
   ): Promise<Run[]> {
     warnOnce(
-      "listSharedRuns() is deprecated and will be removed after Jan 31, 2027. " +
+      "listSharedRuns() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.public.runs.query() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide.",
       {
@@ -7101,14 +7101,14 @@ export class Client implements LangSmithTracingClientInterface {
    *
    * @param queueId - The ID of the annotation queue
    * @param runs - Either a list of run IDs or a list of run keys.
-   * @deprecated Use `client.annotationQueues.items.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-add-runs for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.annotationQueues.items.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-add-runs for the migration guide. Will be removed after Feb 15, 2027.
    */
   public async addRunsToAnnotationQueue(
     queueId: string,
     runs: string[] | RunKey[],
   ): Promise<void> {
     warnOnce(
-      "addRunsToAnnotationQueue() is deprecated and will be removed after Jan 31, 2027. " +
+      "addRunsToAnnotationQueue() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.annotationQueues.items.create() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-add-runs for the migration guide.",
       {
@@ -7180,14 +7180,14 @@ export class Client implements LangSmithTracingClientInterface {
    * @param index - The index of the run to retrieve
    * @returns A Promise that resolves to a RunWithAnnotationQueueInfo object
    * @throws {Error} If the run is not found at the given index or for other API-related errors
-   * @deprecated Use `client.annotationQueues.items.list()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.annotationQueues.items.list()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Feb 15, 2027.
    */
   public async getRunFromAnnotationQueue(
     queueId: string,
     index: number,
   ): Promise<RunWithAnnotationQueueInfo> {
     warnOnce(
-      "getRunFromAnnotationQueue() is deprecated and will be removed after Jan 31, 2027. " +
+      "getRunFromAnnotationQueue() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.annotationQueues.items.list() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide.",
       {
@@ -7218,7 +7218,7 @@ export class Client implements LangSmithTracingClientInterface {
    * runs across all review states.
    * @param options.limit - The maximum number of runs to return
    * @returns An iterator of RunWithAnnotationQueueInfo objects
-   * @deprecated Use `client.annotationQueues.items.list()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.annotationQueues.items.list()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Feb 15, 2027.
    */
   public async *listRunsFromAnnotationQueue(
     queueId: string,
@@ -7228,7 +7228,7 @@ export class Client implements LangSmithTracingClientInterface {
     } = {},
   ): AsyncIterableIterator<RunWithAnnotationQueueInfo> {
     warnOnce(
-      "listRunsFromAnnotationQueue() is deprecated and will be removed after Jan 31, 2027. " +
+      "listRunsFromAnnotationQueue() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.annotationQueues.items.list() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide.",
       {
@@ -7264,14 +7264,14 @@ export class Client implements LangSmithTracingClientInterface {
    * Delete a run from an an annotation queue.
    * @param queueId - The ID of the annotation queue to delete the run from
    * @param queueRunId - The ID of the run to delete from the annotation queue
-   * @deprecated Use `client.annotationQueues.items.deleteAll()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.annotationQueues.items.deleteAll()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration for the migration guide. Will be removed after Feb 15, 2027.
    */
   public async deleteRunFromAnnotationQueue(
     queueId: string,
     queueRunId: string,
   ): Promise<void> {
     warnOnce(
-      "deleteRunFromAnnotationQueue() is deprecated and will be removed after Jan 31, 2027. " +
+      "deleteRunFromAnnotationQueue() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.annotationQueues.items.deleteAll() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration for the migration guide.",
       {
@@ -7300,13 +7300,13 @@ export class Client implements LangSmithTracingClientInterface {
   /**
    * Get the size of an annotation queue.
    * @param queueId - The ID of the annotation queue
-   * @deprecated Use `client.annotationQueues.items.retrieveCount()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Jan 31, 2027.
+   * @deprecated Use `client.annotationQueues.items.retrieveCount()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide. Will be removed after Feb 15, 2027.
    */
   public async getSizeFromAnnotationQueue(
     queueId: string,
   ): Promise<{ size: number }> {
     warnOnce(
-      "getSizeFromAnnotationQueue() is deprecated and will be removed after Jan 31, 2027. " +
+      "getSizeFromAnnotationQueue() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.annotationQueues.items.retrieveCount() instead. " +
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#annotation-queues-read-runs for the migration guide.",
       {
