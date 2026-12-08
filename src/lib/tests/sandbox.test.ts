@@ -539,6 +539,24 @@ describe("sandbox proxy config helpers", () => {
     );
   });
 
+  it("bucket mounts set a refresh interval only when one is given", () => {
+    const base = { id: "data", mountPath: "/mnt/data", bucket: "b" };
+
+    expect(s3Mount(base)).not.toHaveProperty("refresh_interval_seconds");
+    expect(s3Mount({ ...base, refreshIntervalSeconds: 5 })).toMatchObject({
+      refresh_interval_seconds: 5,
+    });
+    expect(gcsMount({ ...base, refreshIntervalSeconds: 5 })).toMatchObject({
+      refresh_interval_seconds: 5,
+    });
+    expect(() => s3Mount({ ...base, refreshIntervalSeconds: 0 })).toThrow(
+      /refreshIntervalSeconds/,
+    );
+    expect(() => gcsMount({ ...base, refreshIntervalSeconds: 1.5 })).toThrow(
+      /refreshIntervalSeconds/,
+    );
+  });
+
   it("mountConfig rejects provider credentials inside mount specs", () => {
     const mount = s3Mount({
       id: "s3_data",

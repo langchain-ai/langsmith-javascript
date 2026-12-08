@@ -25,6 +25,13 @@ function requireNonEmptyString(value: string, field: string): string {
   return value.trim();
 }
 
+function requireRefreshIntervalSeconds(value: number): number {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error("refreshIntervalSeconds must be an integer of at least 1");
+  }
+  return value;
+}
+
 function copyMountSecret(secret: unknown, field: string): SandboxProxySecret {
   if (secret === null || typeof secret !== "object" || Array.isArray(secret)) {
     throw new Error(`${field} must be a sandbox secret`);
@@ -98,6 +105,7 @@ export function s3Mount({
   endpointUrl = "https://s3.amazonaws.com",
   pathStyle = false,
   readOnly,
+  refreshIntervalSeconds,
   cache,
   encryption,
 }: {
@@ -109,6 +117,8 @@ export function s3Mount({
   endpointUrl?: string;
   pathStyle?: boolean;
   readOnly?: boolean;
+  /** Longest time, in seconds, before a change another client made to the bucket appears in the mount. Defaults to 300 (5 minutes). */
+  refreshIntervalSeconds?: number;
   cache?: MountCacheConfig;
   encryption?: MountEncryptionConfig;
 }): S3MountSpec {
@@ -128,6 +138,11 @@ export function s3Mount({
   }
   if (readOnly !== undefined) {
     mount.read_only = readOnly;
+  }
+  if (refreshIntervalSeconds !== undefined) {
+    mount.refresh_interval_seconds = requireRefreshIntervalSeconds(
+      refreshIntervalSeconds,
+    );
   }
   if (cache !== undefined) {
     mount.cache = { ...cache };
@@ -165,10 +180,9 @@ export function gitMount({
     mount.git.ref = copyGitRef(ref);
   }
   if (refreshIntervalSeconds !== undefined) {
-    if (refreshIntervalSeconds < 1) {
-      throw new Error("refreshIntervalSeconds must be at least 1");
-    }
-    mount.git.refresh_interval_seconds = refreshIntervalSeconds;
+    mount.git.refresh_interval_seconds = requireRefreshIntervalSeconds(
+      refreshIntervalSeconds,
+    );
   }
   return mount;
 }
@@ -179,6 +193,7 @@ export function gcsMount({
   bucket,
   prefix,
   readOnly,
+  refreshIntervalSeconds,
   cache,
 }: {
   id: string;
@@ -186,6 +201,8 @@ export function gcsMount({
   bucket: string;
   prefix?: string;
   readOnly?: boolean;
+  /** Longest time, in seconds, before a change another client made to the bucket appears in the mount. Defaults to 300 (5 minutes). */
+  refreshIntervalSeconds?: number;
   cache?: MountCacheConfig;
 }): GCSMountSpec {
   const mount: GCSMountSpec = {
@@ -201,6 +218,11 @@ export function gcsMount({
   }
   if (readOnly !== undefined) {
     mount.read_only = readOnly;
+  }
+  if (refreshIntervalSeconds !== undefined) {
+    mount.refresh_interval_seconds = requireRefreshIntervalSeconds(
+      refreshIntervalSeconds,
+    );
   }
   if (cache !== undefined) {
     mount.cache = { ...cache };

@@ -718,6 +718,15 @@ export namespace SandboxMountConfig {
     git?: SandboxapiS3BucketMountSpec.Git;
 
     read_only?: boolean;
+
+    /**
+     * RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+     * up a change made at its source, such as an object another client added to the
+     * bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+     * lists each directory it reads again once per interval, so a short interval on a
+     * very large directory slows access to it.
+     */
+    refresh_interval_seconds?: number;
   }
 
   export namespace SandboxapiS3BucketMountSpec {
@@ -785,6 +794,10 @@ export namespace SandboxMountConfig {
 
       ref?: Git.Ref;
 
+      /**
+       * RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+       * Set only one of the two.
+       */
       refresh_interval_seconds?: number;
     }
 
@@ -817,6 +830,15 @@ export namespace SandboxMountConfig {
     git?: SandboxapiGcsBucketMountSpec.Git;
 
     read_only?: boolean;
+
+    /**
+     * RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+     * up a change made at its source, such as an object another client added to the
+     * bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+     * lists each directory it reads again once per interval, so a short interval on a
+     * very large directory slows access to it.
+     */
+    refresh_interval_seconds?: number;
 
     s3?: SandboxapiGcsBucketMountSpec.S3;
   }
@@ -874,6 +896,10 @@ export namespace SandboxMountConfig {
 
       ref?: Git.Ref;
 
+      /**
+       * RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+       * Set only one of the two.
+       */
       refresh_interval_seconds?: number;
     }
 
@@ -919,6 +945,15 @@ export namespace SandboxMountConfig {
 
     read_only?: boolean;
 
+    /**
+     * RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+     * up a change made at its source, such as an object another client added to the
+     * bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+     * lists each directory it reads again once per interval, so a short interval on a
+     * very large directory slows access to it.
+     */
+    refresh_interval_seconds?: number;
+
     s3?: SandboxapiGitRepoMountSpec.S3;
   }
 
@@ -928,6 +963,10 @@ export namespace SandboxMountConfig {
 
       ref?: Git.Ref;
 
+      /**
+       * RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+       * Set only one of the two.
+       */
       refresh_interval_seconds?: number;
     }
 
@@ -1020,6 +1059,15 @@ export namespace SandboxMountConfig {
 
     read_only?: boolean;
 
+    /**
+     * RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+     * up a change made at its source, such as an object another client added to the
+     * bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+     * lists each directory it reads again once per interval, so a short interval on a
+     * very large directory slows access to it.
+     */
+    refresh_interval_seconds?: number;
+
     s3?: SandboxapiContextHubRepoMountSpec.S3;
   }
 
@@ -1076,6 +1124,10 @@ export namespace SandboxMountConfig {
 
       ref?: Git.Ref;
 
+      /**
+       * RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+       * Set only one of the two.
+       */
       refresh_interval_seconds?: number;
     }
 
@@ -1120,6 +1172,15 @@ export namespace SandboxMountConfig {
     git?: SandboxapiAzureBlobContainerMountSpec.Git;
 
     read_only?: boolean;
+
+    /**
+     * RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+     * up a change made at its source, such as an object another client added to the
+     * bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+     * lists each directory it reads again once per interval, so a short interval on a
+     * very large directory slows access to it.
+     */
+    refresh_interval_seconds?: number;
 
     s3?: SandboxapiAzureBlobContainerMountSpec.S3;
   }
@@ -1177,6 +1238,10 @@ export namespace SandboxMountConfig {
 
       ref?: Git.Ref;
 
+      /**
+       * RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+       * Set only one of the two.
+       */
       refresh_interval_seconds?: number;
     }
 

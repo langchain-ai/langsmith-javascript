@@ -620,6 +620,11 @@ interface SandboxBucketMountBase {
   mount_path: string;
   /** Whether the mount should be read-only. */
   read_only?: boolean;
+  /**
+   * Longest time, in seconds, before a change another client made to the
+   * bucket appears in the mount. Defaults to 300 (5 minutes).
+   */
+  refresh_interval_seconds?: number;
   /** Optional per-mount VFS cache configuration. */
   cache?: MountCacheConfig;
 }
