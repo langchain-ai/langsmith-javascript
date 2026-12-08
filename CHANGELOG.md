@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.14.6](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.5...v0.14.6) (2026-12-08)
+
+
+### Features
+
+* add Azure OpenAI as a decision-model provider ([9adba89](https://github.com/langchain-ai/langsmith-javascript/commit/9adba89e0ca8008b7fe4d7532925218cd9aa24da))
+* **deprecation:** move the v1 SaaS sunset to Feb 15, 2027 ([e97e485](https://github.com/langchain-ai/langsmith-javascript/commit/e97e485ed3746d3d11e309323ed3c7ee38fa609d))
+* **sandboxes:** publish the sandbox architecture field ([acd11aa](https://github.com/langchain-ai/langsmith-javascript/commit/acd11aa37b62e3439a6d431103c0352ea6f7d289))
+
+
+### Bug Fixes
+
+* **annotation-queues:** restore legacy single-review completion for service accounts ([0db2734](https://github.com/langchain-ai/langsmith-javascript/commit/0db2734de4089fdb8557b500e7c3bf126bd0a7c7))
+
+
+### Chores
+
+* **deps-dev:** bump @anthropic-ai/sdk from 0.98.1 to 1.8.0 in /sdks/javascript ([bbba4df](https://github.com/langchain-ai/langsmith-javascript/commit/bbba4df981ee0f700ca0db6f0a4cab00f746ae35))
+* **deps-dev:** bump @google/genai from 2.23.0 to 3.3.0 in /sdks/javascript ([507f810](https://github.com/langchain-ai/langsmith-javascript/commit/507f81035a48496f9701e02e2f80c38b376f7d8e))
+* **deps-dev:** bump mongoose from 9.11.4 to 9.12.2 in /sdks/javascript ([eb0fc4b](https://github.com/langchain-ai/langsmith-javascript/commit/eb0fc4bc324e98a528ac7519656a00855c607c0f))
+* **deps-dev:** bump vitest from 4.1.11 to 5.1.0 in /sdks/javascript ([ea77e55](https://github.com/langchain-ai/langsmith-javascript/commit/ea77e558bd31aa0ba6e716c20f3fa7a22fff5cee))
+
+
+### Build System
+
+* **deps-dev:** bump the minor-and-patch group across 1 directory with 31 updates ([2f126dd](https://github.com/langchain-ai/langsmith-javascript/commit/2f126ddb674269ad6157777d64c87a3be0525ca3))
+* **sdk:** patch fast-xml-parser in the JavaScript SDK lockfile ([bbcac49](https://github.com/langchain-ai/langsmith-javascript/commit/bbcac493363b0a657c3fc99828c80e2392a1428c))
+* **sdks:** bump minimatch from 11.0.9 to 11.0.10 in /sdks/javascript ([8b09e1e](https://github.com/langchain-ai/langsmith-javascript/commit/8b09e1e19beef08a7f0f6ad8b13f34b39c698889))
+* **sdks:** patch tar in JavaScript SDK test tooling ([0e227fb](https://github.com/langchain-ai/langsmith-javascript/commit/0e227fb22761d89a8e67d0b2dcfbd4a0dfbf6f4f))
+* **sdks:** remove affected glob versions from JavaScript tooling ([007518c](https://github.com/langchain-ai/langsmith-javascript/commit/007518c51bddab4570de612a4a91afae3d849705))
+
 ## [0.14.5](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.4...v0.14.5) (2026-12-04)
 
 
