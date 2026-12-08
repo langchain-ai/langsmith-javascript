@@ -15,3 +15,4 @@ minimumReleaseAgeExclude:
   - markdown-it@14.3.3
   - cross-spawn@7.1.2
   - minimatch@11.0.10
+  - tar@8.1.4
