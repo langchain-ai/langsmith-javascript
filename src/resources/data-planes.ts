@@ -365,6 +365,12 @@ export interface DataPlane {
 
   region?: string;
 
+  /**
+   * SandboxHosts sizes the pool of hosts that run sandboxes. AWS only; omitted when
+   * sandboxes are off.
+   */
+  sandbox_hosts?: DataPlane.SandboxHosts;
+
   status?:
     | 'requested'
     | 'provisioning'
@@ -591,6 +597,34 @@ export namespace DataPlane {
        */
       vpc_id?: string;
     }
+  }
+
+  /**
+   * SandboxHosts sizes the pool of hosts that run sandboxes. AWS only; omitted when
+   * sandboxes are off.
+   */
+  export interface SandboxHosts {
+    /**
+     * HeadroomHosts is how many empty hosts are kept ready above current need.
+     */
+    headroom_hosts: number;
+
+    /**
+     * MaxHosts is the most sandbox hosts the pool scales up to.
+     */
+    max_hosts: number;
+
+    /**
+     * MaxHostsLimit is the highest max_hosts this data plane accepts. Contact
+     * LangChain to raise it.
+     */
+    max_hosts_limit: number;
+
+    /**
+     * MinHosts is the fewest sandbox hosts kept running, even when no sandboxes run.
+     * Raise it before a large burst so sandboxes start without waiting for new hosts.
+     */
+    min_hosts: number;
   }
 
   export interface Ttl {
@@ -1045,6 +1079,12 @@ export interface DataPlaneUpdateParams {
   maintenance_window?: string;
 
   /**
+   * SandboxHosts changes the sandbox host pool size. AWS only; fails when sandboxes
+   * are off. Omitted fields keep their value.
+   */
+  sandbox_hosts?: DataPlaneUpdateParams.SandboxHosts;
+
+  /**
    * TTL changes blob retention. Not supported for GCP data planes. Omitted fields
    * keep their value.
    */
@@ -1148,6 +1188,30 @@ export namespace DataPlaneUpdateParams {
      * node and pod CIDRs.
      */
     allowed_source_cidrs?: Array<string>;
+  }
+
+  /**
+   * SandboxHosts changes the sandbox host pool size. AWS only; fails when sandboxes
+   * are off. Omitted fields keep their value.
+   */
+  export interface SandboxHosts {
+    /**
+     * HeadroomHosts is how many empty hosts are kept ready above current need, from 0
+     * to max_hosts. Keeps its value when omitted.
+     */
+    headroom_hosts?: number;
+
+    /**
+     * MaxHosts is the most sandbox hosts the pool scales up to, at least min_hosts and
+     * at most max_hosts_limit. Keeps its value when omitted.
+     */
+    max_hosts?: number;
+
+    /**
+     * MinHosts is the fewest sandbox hosts kept running, at least 1 and at most
+     * max_hosts. Keeps its value when omitted.
+     */
+    min_hosts?: number;
   }
 
   /**
