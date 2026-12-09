@@ -66,6 +66,7 @@ Types:
 - <code><a href="./src/resources/sessions.ts">TimedeltaInput</a></code>
 - <code><a href="./src/resources/sessions.ts">TracerSession</a></code>
 - <code><a href="./src/resources/sessions.ts">TracerSessionWithoutVirtualFields</a></code>
+- <code><a href="./src/resources/sessions.ts">SessionDeleteManyResponse</a></code>
 - <code><a href="./src/resources/sessions.ts">SessionResolveResponse</a></code>
 
 Methods:
@@ -76,6 +77,8 @@ Methods:
 - <code title="delete /api/v1/sessions/{session_id}">client.sessions.<a href="./src/resources/sessions.ts">delete</a>(project_id) -> void</code>
 - <code title="post /api/v2/sessions">client.sessions.<a href="./src/resources/sessions.ts">createV2</a>({ ...params }) -> Session</code>
 - <code title="post /api/v1/sessions/{session_id}/dashboard">client.sessions.<a href="./src/resources/sessions.ts">dashboard</a>(sessionID, { ...params }) -> CustomChartsSection</code>
+- <code title="delete /api/v2/sessions">client.sessions.<a href="./src/resources/sessions.ts">deleteMany</a>({ ...params }) -> SessionDeleteManyResponse</code>
+- <code title="delete /api/v2/sessions/{session_id}">client.sessions.<a href="./src/resources/sessions.ts">deleteV2</a>(sessionID) -> void</code>
 - <code title="get /api/v2/sessions">client.sessions.<a href="./src/resources/sessions.ts">listV2</a>({ ...params }) -> SessionsItemsCursorGetPagination</code>
 - <code title="get /api/v1/sessions/resolutions">client.sessions.<a href="./src/resources/sessions.ts">resolve</a>({ ...params }) -> SessionResolveResponse</code>
 - <code title="get /api/v2/sessions/{session_id}">client.sessions.<a href="./src/resources/sessions.ts">retrieveV2</a>(sessionID, { ...params }) -> Session</code>

@@ -67,6 +67,8 @@ export class Sessions extends APIResource {
    * available, or 404 after the project is removed. A 404 does not confirm that
    * background trace cleanup has finished. Polling for cleanup completion is not
    * supported.
+   *
+   * @deprecated Deprecated: use deleteV2 instead, which calls DELETE /api/v2/sessions/{session_id}. The v1 endpoint is scheduled for removal on Jul 1, 2027.
    */
   delete(project_id: string, options?: RequestOptions): APIPromise<void> {
     return this._client.delete(path`/api/v1/sessions/${project_id}`, {
@@ -99,6 +101,36 @@ export class Sessions extends APIResource {
       body,
       ...options,
       headers: buildHeaders([{ ...(accept != null ? { accept: accept } : undefined) }, options?.headers]),
+    });
+  }
+
+  /**
+   * Deletes up to 100 tracing projects or experiments, each independently: a project
+   * that cannot be deleted is kept and reported as FAILED without stopping the
+   * others. Returns one status per distinct ID, in request order. A project that
+   * does not exist, including one already deleted, is reported as DELETED, so the
+   * request is safe to retry. Deleted projects are removed before the response;
+   * their runs, feedback and stored files are cleaned up in the background shortly
+   * after.
+   */
+  deleteMany(
+    params: SessionDeleteManyParams,
+    options?: RequestOptions,
+  ): APIPromise<SessionDeleteManyResponse> {
+    const { session_ids } = params;
+    return this._client.delete('/api/v2/sessions', { query: { session_ids }, ...options });
+  }
+
+  /**
+   * Deletes a tracing project or experiment. The project is removed before the
+   * response; its runs, feedback and stored files are cleaned up in the background
+   * shortly after. Deleting a project that does not exist, including one already
+   * deleted, also returns 204, so the request is safe to retry.
+   */
+  deleteV2(sessionID: string, options?: RequestOptions): APIPromise<void> {
+    return this._client.delete(path`/api/v2/sessions/${sessionID}`, {
+      ...options,
+      headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
     });
   }
 
@@ -1718,6 +1750,30 @@ export interface TracerSessionWithoutVirtualFields {
   trace_tier?: 'longlived' | 'shortlived' | null;
 }
 
+export interface SessionDeleteManyResponse {
+  statuses: Array<SessionDeleteManyResponse.Status>;
+}
+
+export namespace SessionDeleteManyResponse {
+  export interface Status {
+    /**
+     * Project ID, as requested.
+     */
+    id: string;
+
+    /**
+     * DELETED when the project is gone, including when it was already absent. FAILED
+     * when it was kept; description says why.
+     */
+    status: 'DELETED' | 'FAILED';
+
+    /**
+     * Why the project was kept. Present only when status is FAILED.
+     */
+    description?: string;
+  }
+}
+
 export interface SessionResolveResponse {
   /**
    * `session_id` is the tracing project (session) the address names.
@@ -1976,6 +2032,13 @@ export interface SessionDashboardParams {
   accept?: string;
 }
 
+export interface SessionDeleteManyParams {
+  /**
+   * Project or experiment UUIDs (repeat the parameter; maximum 100 distinct)
+   */
+  session_ids: Array<string>;
+}
+
 export interface SessionListV2Params extends ItemsCursorGetPaginationParams {
   /**
    * Only return projects with these IDs
@@ -2138,6 +2201,7 @@ export declare namespace Sessions {
     type TimedeltaInput as TimedeltaInput,
     type TracerSession as TracerSession,
     type TracerSessionWithoutVirtualFields as TracerSessionWithoutVirtualFields,
+    type SessionDeleteManyResponse as SessionDeleteManyResponse,
     type SessionResolveResponse as SessionResolveResponse,
     type SessionsItemsCursorGetPagination as SessionsItemsCursorGetPagination,
     type SessionCreateParams as SessionCreateParams,
@@ -2145,6 +2209,7 @@ export declare namespace Sessions {
     type SessionUpdateParams as SessionUpdateParams,
     type SessionCreateV2Params as SessionCreateV2Params,
     type SessionDashboardParams as SessionDashboardParams,
+    type SessionDeleteManyParams as SessionDeleteManyParams,
     type SessionListV2Params as SessionListV2Params,
     type SessionResolveParams as SessionResolveParams,
     type SessionRetrieveV2Params as SessionRetrieveV2Params,
