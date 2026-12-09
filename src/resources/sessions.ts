@@ -166,6 +166,11 @@ export interface CustomChartsSection {
 
   title: string;
 
+  /**
+   * Display name of the dashboard creator, when visible.
+   */
+  created_by?: string | null;
+
   description?: string | null;
 
   index?: number | null;
