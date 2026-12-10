@@ -866,6 +866,34 @@ function _formatFeedbackScore(score?: ScoreType): ScoreType | undefined {
   }
   return score;
 }
+class FeedbackScoreValidationError extends Error {}
+
+function _validateFeedbackScore(
+  score: ScoreType | undefined,
+  config: FeedbackConfig | undefined,
+): void {
+  if (score == null || config == null) return;
+  const value = typeof score === "boolean" ? Number(score) : score;
+  if (config.type === "continuous") {
+    if (config.min != null && value < config.min) {
+      throw new FeedbackScoreValidationError(
+        `Feedback score ${value} is less than minimum ${config.min}`,
+      );
+    }
+    if (config.max != null && value > config.max) {
+      throw new FeedbackScoreValidationError(
+        `Feedback score ${value} is greater than maximum ${config.max}`,
+      );
+    }
+  } else if (
+    config.type === "categorical" &&
+    !config.categories?.some((category) => category.value === value)
+  ) {
+    throw new FeedbackScoreValidationError(
+      `Feedback score ${value} is not a valid category`,
+    );
+  }
+}
 
 export function _checkBackendVersion(
   backendVersion: string,
@@ -6199,6 +6227,8 @@ export class Client implements LangSmithTracingClientInterface {
     if (runId && projectId) {
       throw new Error("Only one of runId or projectId can be provided");
     }
+    const formattedScore = _formatFeedbackScore(score);
+    _validateFeedbackScore(formattedScore, feedbackConfig);
     if (runId && sessionId === undefined && !address) {
       await this._checkFeedbackSessionId();
     }
@@ -6224,7 +6254,7 @@ export class Client implements LangSmithTracingClientInterface {
       run_id: runId,
       trace_id: traceId,
       key,
-      score: _formatFeedbackScore(score),
+      score: formattedScore,
       value,
       correction,
       comment,
@@ -6620,6 +6650,7 @@ export class Client implements LangSmithTracingClientInterface {
     const evalResults: Array<EvaluationResult> =
       this._selectEvalResults(evaluatorResponse);
 
+    const results: EvaluationResult[] = [];
     const feedbacks: Feedback[] = [];
 
     for (const res of evalResults) {
@@ -6634,26 +6665,34 @@ export class Client implements LangSmithTracingClientInterface {
         runId_ = run.id;
       }
 
-      feedbacks.push(
-        await this.createFeedback(runId_, res.key, {
-          score: res.score,
-          value: res.value,
-          comment: res.comment,
-          correction: res.correction,
-          sourceInfo: sourceInfo_,
-          sourceRunId: res.sourceRunId,
-          feedbackConfig: res.feedbackConfig as FeedbackConfig | undefined,
-          feedbackSourceType: "model",
-          sessionId: run?.session_id ?? sessionId,
-          startTime: run?.start_time,
-          // If an evaluator result targets a different run, we can't
-          // guarantee to know its trace ID.
-          traceId: runId_ === run?.id ? run?.trace_id : undefined,
-        }),
-      );
+      try {
+        feedbacks.push(
+          await this.createFeedback(runId_, res.key, {
+            score: res.score,
+            value: res.value,
+            comment: res.comment,
+            correction: res.correction,
+            sourceInfo: sourceInfo_,
+            sourceRunId: res.sourceRunId,
+            feedbackConfig: res.feedbackConfig as FeedbackConfig | undefined,
+            feedbackSourceType: "model",
+            sessionId: run?.session_id ?? sessionId,
+            startTime: run?.start_time,
+            // If an evaluator result targets a different run, we can't
+            // guarantee to know its trace ID.
+            traceId: runId_ === run?.id ? run?.trace_id : undefined,
+          }),
+        );
+        results.push(res);
+      } catch (error) {
+        if (!(error instanceof FeedbackScoreValidationError)) throw error;
+        console.warn(
+          `Skipping evaluation feedback for ${res.key}: ${error.message}`,
+        );
+      }
     }
 
-    return [evalResults, feedbacks];
+    return [results, feedbacks];
   }
 
   public async logEvaluationFeedback(params: {

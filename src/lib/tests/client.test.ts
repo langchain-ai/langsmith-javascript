@@ -494,6 +494,52 @@ describe("Client", () => {
       });
       expect(body).not.toHaveProperty("feedbackConfig");
     });
+    it("reports an invalid evaluation score without dropping later valid feedback", async () => {
+      const mockFetch = jest.fn<typeof fetch>().mockResolvedValue(
+        new Response("{}", {
+          headers: { "content-type": "application/json" },
+        }),
+      );
+      const client = new Client({
+        apiUrl: "http://localhost:1984",
+        apiKey: "test-api-key",
+        fetchImplementation: mockFetch,
+      });
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const results = await client.logEvaluationFeedback(
+          [
+            {
+              key: "quality",
+              score: 1.2,
+              feedbackConfig: { type: "continuous", max: 1 },
+            },
+            {
+              key: "relevance",
+              score: 0.9,
+              feedbackConfig: { type: "continuous", max: 1 },
+            },
+          ],
+          { id: "550e8400-e29b-41d4-a716-446655440000" } as any,
+          undefined,
+          "550e8400-e29b-41d4-a716-446655440001",
+        );
+
+        expect(results.map(({ key }) => key)).toEqual(["relevance"]);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(
+          JSON.parse(mockFetch.mock.calls[0][1]?.body as string),
+        ).toMatchObject({
+          key: "relevance",
+          score: 0.9,
+        });
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringMatching(/quality.*greater than maximum 1/),
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
 
     it("uses the supplied experiment session ID for evaluation feedback", async () => {
       const client = new Client({
@@ -785,6 +831,75 @@ describe("Client", () => {
       expect(paths()).toContain("/feedback");
       warn.mockRestore();
     });
+  });
+
+  describe("createFeedback score validation", () => {
+    const continuous = { type: "continuous", min: 0, max: 10 } as const;
+    const categorical = {
+      type: "categorical" as const,
+      categories: [{ value: 0 }, { value: 1 }],
+    };
+    const feedbackParams = {
+      runId: "550e8400-e29b-41d4-a716-446655440000",
+      sessionId: "550e8400-e29b-41d4-a716-446655440001",
+      key: "quality",
+      extendTraceRetention: false,
+    };
+
+    it.each([
+      { score: -1, config: continuous, error: /less than minimum 0/ },
+      { score: 50, config: continuous, error: /greater than maximum 10/ },
+      { score: 2, config: categorical, error: /not a valid category/ },
+    ])(
+      "rejects score $score before sending feedback",
+      async ({ score, config, error }) => {
+        const mockFetch = jest
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response("{}"));
+        const client = new Client({
+          apiUrl: "http://localhost:1984",
+          apiKey: "test-api-key",
+          fetchImplementation: mockFetch,
+        });
+
+        await expect(
+          client.createFeedback({
+            ...feedbackParams,
+            score,
+            feedbackConfig: config,
+          }),
+        ).rejects.toThrow(error);
+        expect(mockFetch).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      { score: 0, config: continuous },
+      { score: 10, config: continuous },
+      { score: false, config: categorical },
+      { score: null, config: categorical },
+      { score: 50, config: undefined },
+    ])(
+      "sends valid or unconstrained score $score",
+      async ({ score, config }) => {
+        const mockFetch = jest
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response("{}"));
+        const client = new Client({
+          apiUrl: "http://localhost:1984",
+          apiKey: "test-api-key",
+          fetchImplementation: mockFetch,
+        });
+
+        await client.createFeedback({
+          ...feedbackParams,
+          score,
+          feedbackConfig: config,
+        });
+        const [, init] = mockFetch.mock.calls[0];
+        expect(JSON.parse(init?.body as string)).toHaveProperty("score", score);
+      },
+    );
   });
 
   describe("evaluators", () => {
