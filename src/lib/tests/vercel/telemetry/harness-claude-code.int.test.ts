@@ -78,9 +78,9 @@ test.skip(
       fetchImplementation: callSpy,
     });
     const agent = new HarnessAgent({
+      model: "claude-haiku-4-5",
       harness: createClaudeCode({
-        auth: { anthropic: { apiKey: anthropicApiKey } },
-        model: "claude-haiku-4-5",
+        auth: { ANTHROPIC_API_KEY: anthropicApiKey },
         maxTurns: 1,
         port: BRIDGE_PORT,
       }),

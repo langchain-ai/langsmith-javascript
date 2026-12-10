@@ -124,9 +124,9 @@ test.skip("uploads a real HarnessAgent and Pi trace", async () => {
     fetchImplementation: callSpy,
   });
   const agent = new HarnessAgent({
+    model: "claude-haiku-4-5",
     harness: createPi({
-      auth: { customEnv: { ANTHROPIC_API_KEY: anthropicApiKey } },
-      model: "claude-haiku-4-5",
+      auth: { ANTHROPIC_API_KEY: anthropicApiKey },
       thinkingLevel: "off",
     }),
     // just-bash 2.14 does not propagate per-command environment variables into
@@ -392,8 +392,7 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
     fetchImplementation: callSpy,
   });
   const piSettings = {
-    auth: { customEnv: { ANTHROPIC_API_KEY: anthropicApiKey } },
-    model: "claude-haiku-4-5",
+    auth: { ANTHROPIC_API_KEY: anthropicApiKey },
     thinkingLevel: "off" as const,
   };
   const coordinatorSessionId = `harness-coordinator-${testRunId}`;
@@ -412,6 +411,7 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
   });
   const coordinator = new HarnessAgent({
     id: "pi-coordinator",
+    model: "claude-haiku-4-5",
     harness: createPi(piSettings),
     sandbox: createJustBashSandbox({
       env: { WORK_DIR: `/home/user/pi-${coordinatorSessionId}` },
@@ -435,6 +435,7 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
           const subagentSessionId = `harness-subagent-${testRunId}-${toolCallId}`;
           const subagent = new HarnessAgent({
             id: "pi-subagent",
+            model: "claude-haiku-4-5",
             harness: createPi(piSettings),
             sandbox: createJustBashSandbox({
               env: { WORK_DIR: `/home/user/pi-${subagentSessionId}` },

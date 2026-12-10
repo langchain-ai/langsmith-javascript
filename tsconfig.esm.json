@@ -3,6 +3,11 @@
   "include": ["src/**/*.mts", "src/lib/tests"],
   "exclude": ["**/*.test.bun.ts"],
   "compilerOptions": {
-    "module": "esnext"
+    "module": "esnext",
+    "paths": {
+      "langsmith/*": ["./src/*"],
+      "langsmith": ["./src/index.ts"],
+      "@ai-sdk/harness/agent": ["./node_modules/@ai-sdk/harness/dist/agent/index.d.ts"]
+    }
   }
 }
