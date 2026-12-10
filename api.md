@@ -286,6 +286,20 @@ Methods:
 - <code title="delete /api/v1/platform/evaluators">client.onlineEvaluators.<a href="./src/resources/online-evaluators.ts">bulkDelete</a>({ ...params }) -> BulkDeleteEvaluatorsResponse</code>
 - <code title="get /api/v1/platform/evaluators/spend">client.onlineEvaluators.<a href="./src/resources/online-evaluators.ts">spend</a>({ ...params }) -> GetOnlineEvaluatorSpendResponse</code>
 
+# ModelPrices
+
+Types:
+
+- <code><a href="./src/resources/model-prices.ts">ModelPrice</a></code>
+
+Methods:
+
+- <code title="post /api/v1/orgs/current/model-price-map">client.modelPrices.<a href="./src/resources/model-prices.ts">create</a>({ ...params }) -> ModelPrice</code>
+- <code title="get /api/v1/orgs/current/model-price-map/{id}">client.modelPrices.<a href="./src/resources/model-prices.ts">retrieve</a>(id) -> ModelPrice</code>
+- <code title="put /api/v1/orgs/current/model-price-map/{id}">client.modelPrices.<a href="./src/resources/model-prices.ts">update</a>(id, { ...params }) -> ModelPrice</code>
+- <code title="get /api/v1/orgs/current/model-price-map">client.modelPrices.<a href="./src/resources/model-prices.ts">list</a>({ ...params }) -> ModelPricesItemsCursorGetPagination</code>
+- <code title="delete /api/v1/orgs/current/model-price-map/{id}">client.modelPrices.<a href="./src/resources/model-prices.ts">delete</a>(id) -> void</code>
+
 # Public
 
 ## Runs

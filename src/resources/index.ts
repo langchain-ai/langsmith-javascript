@@ -93,6 +93,14 @@ export {
   type IssuesOffsetPaginationIssues,
 } from './issues';
 export {
+  ModelPrices,
+  type ModelPrice,
+  type ModelPriceCreateParams,
+  type ModelPriceUpdateParams,
+  type ModelPriceListParams,
+  type ModelPricesItemsCursorGetPagination,
+} from './model-prices';
+export {
   OnlineEvaluators,
   type BulkDeleteEvaluatorFailedItem,
   type BulkDeleteEvaluatorsResponse,

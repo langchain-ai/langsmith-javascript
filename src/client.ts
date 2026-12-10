@@ -94,6 +94,14 @@ import {
   IssuesOffsetPaginationIssues,
 } from './resources/issues';
 import {
+  ModelPrice,
+  ModelPriceCreateParams,
+  ModelPriceListParams,
+  ModelPriceUpdateParams,
+  ModelPrices,
+  ModelPricesItemsCursorGetPagination,
+} from './resources/model-prices';
+import {
   BulkDeleteEvaluatorFailedItem,
   BulkDeleteEvaluatorsResponse,
   CreateOnlineCodeEvaluatorRequest,
@@ -1065,6 +1073,7 @@ export class Langsmith {
   aiSearch: API.AISearch = new API.AISearch(this);
   evaluators: API.Evaluators = new API.Evaluators(this);
   onlineEvaluators: API.OnlineEvaluators = new API.OnlineEvaluators(this);
+  modelPrices: API.ModelPrices = new API.ModelPrices(this);
   public: API.Public = new API.Public(this);
   annotationQueues: API.AnnotationQueues = new API.AnnotationQueues(this);
   promptWebhooks: API.PromptWebhooks = new API.PromptWebhooks(this);
@@ -1090,6 +1099,7 @@ Langsmith.Traces = Traces;
 Langsmith.AISearch = AISearch;
 Langsmith.Evaluators = Evaluators;
 Langsmith.OnlineEvaluators = OnlineEvaluators;
+Langsmith.ModelPrices = ModelPrices;
 Langsmith.Public = Public;
 Langsmith.AnnotationQueues = AnnotationQueues;
 Langsmith.PromptWebhooks = PromptWebhooks;
@@ -1309,6 +1319,15 @@ export declare namespace Langsmith {
     type OnlineEvaluatorDeleteParams as OnlineEvaluatorDeleteParams,
     type OnlineEvaluatorBulkDeleteParams as OnlineEvaluatorBulkDeleteParams,
     type OnlineEvaluatorSpendParams as OnlineEvaluatorSpendParams,
+  };
+
+  export {
+    ModelPrices as ModelPrices,
+    type ModelPrice as ModelPrice,
+    type ModelPricesItemsCursorGetPagination as ModelPricesItemsCursorGetPagination,
+    type ModelPriceCreateParams as ModelPriceCreateParams,
+    type ModelPriceUpdateParams as ModelPriceUpdateParams,
+    type ModelPriceListParams as ModelPriceListParams,
   };
 
   export { Public as Public };
