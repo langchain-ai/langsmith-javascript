@@ -15,6 +15,7 @@ export {
   type RunGetURLParams,
   type RunQueryV2Params,
   type RunRetrieveV2Params,
+  type RunsItemsCursorGetPagination,
   type RunsItemsCursorPostPagination,
 } from './runs';
 export { Share, type ShareCreateResponse, type ShareCreateParams, type ShareDeleteParams } from './share';

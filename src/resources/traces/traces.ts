@@ -2,10 +2,12 @@
 
 import { APIResource } from '../../core/resource';
 import * as RunsAPI from '../runs/runs';
+import { RunsItemsCursorGetPagination } from '../runs/runs';
 import * as StreamingAPI from './streaming';
 import { Streaming, StreamingQueryParams, StreamingQueryResponse } from './streaming';
-import { APIPromise } from '../../core/api-promise';
 import {
+  ItemsCursorGetPagination,
+  type ItemsCursorGetPaginationParams,
   ItemsCursorPostPagination,
   type ItemsCursorPostPaginationParams,
   PagePromise,
@@ -21,27 +23,38 @@ export class Traces extends APIResource {
    * Returns runs for a trace ID within min/max start time. Optional `filter`;
    * repeatable `selects` to select fields to return.
    *
+   * Without `page_size` or `cursor`, every run in the trace is returned in one
+   * response. Set `page_size` to get pages of runs, then pass each response's
+   * `next_cursor` as `cursor` until it is null.
+   *
    * Self-hosted deployments require LangSmith `v0.16` or later.
    *
    * @example
    * ```ts
-   * const response = await client.traces.listRuns(
+   * // Automatically fetches more pages as needed.
+   * for await (const run of client.traces.listRuns(
    *   '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
    *   { project_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' },
-   * );
+   * )) {
+   *   // ...
+   * }
    * ```
    */
   listRuns(
     traceID: string,
     params: TraceListRunsParams,
     options?: RequestOptions,
-  ): APIPromise<TraceListRunsResponse> {
+  ): PagePromise<RunsItemsCursorGetPagination, RunsAPI.Run> {
     const { Accept, ...query } = params;
-    return this._client.get(path`/api/v2/traces/${traceID}/runs`, {
-      query,
-      ...options,
-      headers: buildHeaders([{ ...(Accept != null ? { Accept: Accept } : undefined) }, options?.headers]),
-    });
+    return this._client.getAPIList(
+      path`/api/v2/traces/${traceID}/runs`,
+      ItemsCursorGetPagination<RunsAPI.Run>,
+      {
+        query,
+        ...options,
+        headers: buildHeaders([{ ...(Accept != null ? { Accept: Accept } : undefined) }, options?.headers]),
+      },
+    );
   }
 
   /**
@@ -147,15 +160,7 @@ export interface TraceAggregates {
   total_tokens?: number;
 }
 
-export interface TraceListRunsResponse {
-  /**
-   * `items` lists runs in the trace for the requested time window, in `start_time`
-   * order.
-   */
-  items?: Array<RunsAPI.Run>;
-}
-
-export interface TraceListRunsParams {
+export interface TraceListRunsParams extends ItemsCursorGetPaginationParams {
   /**
    * Query param: `project_id` is the UUID of the tracing project that owns the
    * trace.
@@ -342,7 +347,6 @@ export declare namespace Traces {
   export {
     type Trace as Trace,
     type TraceAggregates as TraceAggregates,
-    type TraceListRunsResponse as TraceListRunsResponse,
     type TracesItemsCursorPostPagination as TracesItemsCursorPostPagination,
     type TraceListRunsParams as TraceListRunsParams,
     type TraceQueryParams as TraceQueryParams,
@@ -354,3 +358,5 @@ export declare namespace Traces {
     type StreamingQueryParams as StreamingQueryParams,
   };
 }
+
+export { type RunsItemsCursorGetPagination };

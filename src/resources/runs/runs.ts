@@ -8,6 +8,7 @@ import * as StreamingAPI from './streaming';
 import { Streaming, StreamingQueryV2Params, StreamingQueryV2Response } from './streaming';
 import { APIPromise } from '../../core/api-promise';
 import {
+  ItemsCursorGetPagination,
   ItemsCursorPostPagination,
   type ItemsCursorPostPaginationParams,
   PagePromise,
@@ -122,6 +123,8 @@ export class Runs extends APIResource {
 }
 
 export type RunsItemsCursorPostPagination = ItemsCursorPostPagination<Run>;
+
+export type RunsItemsCursorGetPagination = ItemsCursorGetPagination<Run>;
 
 export interface ResponseBodyForRunsGenerateQuery {
   feedback_urls: { [key: string]: string };

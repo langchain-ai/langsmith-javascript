@@ -176,6 +176,7 @@ export {
   type RunGetURLParams,
   type RunQueryV2Params,
   type RunRetrieveV2Params,
+  type RunsItemsCursorGetPagination,
   type RunsItemsCursorPostPagination,
 } from './runs/runs';
 export {
@@ -239,7 +240,6 @@ export {
   Traces,
   type Trace,
   type TraceAggregates,
-  type TraceListRunsResponse,
   type TraceListRunsParams,
   type TraceQueryParams,
   type TracesItemsCursorPostPagination,

@@ -207,11 +207,10 @@ Types:
 
 - <code><a href="./src/resources/traces/traces.ts">Trace</a></code>
 - <code><a href="./src/resources/traces/traces.ts">TraceAggregates</a></code>
-- <code><a href="./src/resources/traces/traces.ts">TraceListRunsResponse</a></code>
 
 Methods:
 
-- <code title="get /api/v2/traces/{trace_id}/runs">client.traces.<a href="./src/resources/traces/traces.ts">listRuns</a>(traceID, { ...params }) -> TraceListRunsResponse</code>
+- <code title="get /api/v2/traces/{trace_id}/runs">client.traces.<a href="./src/resources/traces/traces.ts">listRuns</a>(traceID, { ...params }) -> RunsItemsCursorGetPagination</code>
 - <code title="post /api/v2/traces/query">client.traces.<a href="./src/resources/traces/traces.ts">query</a>({ ...params }) -> TracesItemsCursorPostPagination</code>
 
 ## Streaming

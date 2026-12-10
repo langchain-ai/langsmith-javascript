@@ -5,7 +5,6 @@ export {
   Traces,
   type Trace,
   type TraceAggregates,
-  type TraceListRunsResponse,
   type TraceListRunsParams,
   type TraceQueryParams,
   type TracesItemsCursorPostPagination,
