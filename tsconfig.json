@@ -6,6 +6,8 @@
     "lib": ["es2021", "es2022.object", "es2022.array", "dom", "dom.iterable"],
     "module": "commonjs",
     "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "types": ["node", "jest"],
     "esModuleInterop": true,
     "paths": {
       "langsmith/*": ["./src/*"],

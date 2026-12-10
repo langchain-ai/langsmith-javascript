@@ -100,7 +100,7 @@ export class CompressedRunBuffer {
     return body;
   }
 
-  private async _write(chunk: Uint8Array) {
+  private async _write(chunk: Uint8Array<ArrayBuffer>) {
     this.uncompressedSize += chunk.byteLength;
     await this.writer.write(chunk);
   }
