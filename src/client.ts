@@ -288,6 +288,15 @@ import {
   TracesItemsCursorPostPagination,
 } from './resources/traces/traces';
 import {
+  UserGroup,
+  UserGroupCreateParams,
+  UserGroupListParams,
+  UserGroupListResponse,
+  UserGroupListResponsesItemsCursorGetPagination,
+  UserGroupUpdateParams,
+  UserGroups,
+} from './resources/user-groups/user-groups';
+import {
   TagKeyWithValues,
   WorkspaceTagListParams,
   WorkspaceTagListResponse,
@@ -1081,6 +1090,7 @@ export class Langsmith {
   info: API.Info = new API.Info(this);
   workspaceSecrets: API.WorkspaceSecrets = new API.WorkspaceSecrets(this);
   workspaceTags: API.WorkspaceTags = new API.WorkspaceTags(this);
+  userGroups: API.UserGroups = new API.UserGroups(this);
   repos: API.Repos = new API.Repos(this);
   commits: API.Commits = new API.Commits(this);
   issues: API.Issues = new API.Issues(this);
@@ -1107,6 +1117,7 @@ Langsmith.DataPlanes = DataPlanes;
 Langsmith.Info = Info;
 Langsmith.WorkspaceSecrets = WorkspaceSecrets;
 Langsmith.WorkspaceTags = WorkspaceTags;
+Langsmith.UserGroups = UserGroups;
 Langsmith.Repos = Repos;
 Langsmith.Commits = Commits;
 Langsmith.Issues = Issues;
@@ -1395,6 +1406,16 @@ export declare namespace Langsmith {
     type TagKeyWithValues as TagKeyWithValues,
     type WorkspaceTagListResponse as WorkspaceTagListResponse,
     type WorkspaceTagListParams as WorkspaceTagListParams,
+  };
+
+  export {
+    UserGroups as UserGroups,
+    type UserGroup as UserGroup,
+    type UserGroupListResponse as UserGroupListResponse,
+    type UserGroupListResponsesItemsCursorGetPagination as UserGroupListResponsesItemsCursorGetPagination,
+    type UserGroupCreateParams as UserGroupCreateParams,
+    type UserGroupUpdateParams as UserGroupUpdateParams,
+    type UserGroupListParams as UserGroupListParams,
   };
 
   export {

@@ -505,6 +505,62 @@ Methods:
 - <code title="get /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values">client.workspaceTags.keys.values.<a href="./src/resources/workspace-tags/keys/values.ts">list</a>(tagKeyID) -> ValueListResponse</code>
 - <code title="delete /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values/{tag_value_id}">client.workspaceTags.keys.values.<a href="./src/resources/workspace-tags/keys/values.ts">delete</a>(tagValueID, { ...params }) -> void</code>
 
+# UserGroups
+
+Types:
+
+- <code><a href="./src/resources/user-groups/user-groups.ts">UserGroup</a></code>
+- <code><a href="./src/resources/user-groups/user-groups.ts">UserGroupListResponse</a></code>
+
+Methods:
+
+- <code title="post /api/v1/platform/orgs/current/user-groups">client.userGroups.<a href="./src/resources/user-groups/user-groups.ts">create</a>({ ...params }) -> UserGroup</code>
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}">client.userGroups.<a href="./src/resources/user-groups/user-groups.ts">retrieve</a>(userGroupID) -> UserGroup</code>
+- <code title="patch /api/v1/platform/orgs/current/user-groups/{user_group_id}">client.userGroups.<a href="./src/resources/user-groups/user-groups.ts">update</a>(userGroupID, { ...params }) -> UserGroup</code>
+- <code title="get /api/v1/platform/orgs/current/user-groups">client.userGroups.<a href="./src/resources/user-groups/user-groups.ts">list</a>({ ...params }) -> UserGroupListResponsesItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/orgs/current/user-groups/{user_group_id}">client.userGroups.<a href="./src/resources/user-groups/user-groups.ts">delete</a>(userGroupID) -> void</code>
+
+## Members
+
+Types:
+
+- <code><a href="./src/resources/user-groups/members.ts">MemberListResponse</a></code>
+- <code><a href="./src/resources/user-groups/members.ts">MemberAddResponse</a></code>
+- <code><a href="./src/resources/user-groups/members.ts">MemberListWorkspaceResponse</a></code>
+
+Methods:
+
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}/members">client.userGroups.members.<a href="./src/resources/user-groups/members.ts">list</a>(userGroupID, { ...params }) -> MemberListResponsesItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/orgs/current/user-groups/{user_group_id}/members/{identity_id}">client.userGroups.members.<a href="./src/resources/user-groups/members.ts">delete</a>(identityID, { ...params }) -> void</code>
+- <code title="post /api/v1/platform/orgs/current/user-groups/{user_group_id}/members">client.userGroups.members.<a href="./src/resources/user-groups/members.ts">add</a>(userGroupID, { ...params }) -> MemberAddResponse</code>
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspace-members">client.userGroups.members.<a href="./src/resources/user-groups/members.ts">listWorkspace</a>(userGroupID, { ...params }) -> MemberListWorkspaceResponsesItemsCursorGetPagination</code>
+
+## AccessPolicies
+
+Types:
+
+- <code><a href="./src/resources/user-groups/access-policies.ts">UserGroupAccessPolicy</a></code>
+
+Methods:
+
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}/access-policies">client.userGroups.accessPolicies.<a href="./src/resources/user-groups/access-policies.ts">list</a>(userGroupID, { ...params }) -> UserGroupAccessPoliciesItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/orgs/current/user-groups/{user_group_id}/access-policies/{access_policy_id}">client.userGroups.accessPolicies.<a href="./src/resources/user-groups/access-policies.ts">delete</a>(accessPolicyID, { ...params }) -> void</code>
+- <code title="post /api/v1/platform/orgs/current/user-groups/{user_group_id}/access-policies">client.userGroups.accessPolicies.<a href="./src/resources/user-groups/access-policies.ts">attach</a>(userGroupID, { ...params }) -> UserGroupAccessPolicy</code>
+
+## Workspaces
+
+Types:
+
+- <code><a href="./src/resources/user-groups/workspaces.ts">UserGroupWorkspaceGrant</a></code>
+
+Methods:
+
+- <code title="post /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspaces">client.userGroups.workspaces.<a href="./src/resources/user-groups/workspaces.ts">create</a>(userGroupID, { ...params }) -> UserGroupWorkspaceGrant</code>
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspaces/{workspace_id}">client.userGroups.workspaces.<a href="./src/resources/user-groups/workspaces.ts">retrieve</a>(workspaceID, { ...params }) -> UserGroupWorkspaceGrant</code>
+- <code title="patch /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspaces/{workspace_id}">client.userGroups.workspaces.<a href="./src/resources/user-groups/workspaces.ts">update</a>(workspaceID, { ...params }) -> UserGroupWorkspaceGrant</code>
+- <code title="get /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspaces">client.userGroups.workspaces.<a href="./src/resources/user-groups/workspaces.ts">list</a>(userGroupID, { ...params }) -> UserGroupWorkspaceGrantsItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/orgs/current/user-groups/{user_group_id}/workspaces/{workspace_id}">client.userGroups.workspaces.<a href="./src/resources/user-groups/workspaces.ts">delete</a>(workspaceID, { ...params }) -> void</code>
+
 # Repos
 
 Types:

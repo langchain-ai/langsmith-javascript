@@ -245,6 +245,15 @@ export {
   type TracesItemsCursorPostPagination,
 } from './traces/traces';
 export {
+  UserGroups,
+  type UserGroup,
+  type UserGroupListResponse,
+  type UserGroupCreateParams,
+  type UserGroupUpdateParams,
+  type UserGroupListParams,
+  type UserGroupListResponsesItemsCursorGetPagination,
+} from './user-groups/user-groups';
+export {
   WorkspaceSecrets,
   type WorkspaceSecret,
   type WorkspaceSecretListParams,
