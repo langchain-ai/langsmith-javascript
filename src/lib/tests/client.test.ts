@@ -461,7 +461,7 @@ describe("Client", () => {
   });
 
   describe("createFeedback", () => {
-    it("can opt out of extending trace retention", async () => {
+    it("sends feedback config and trace retention options in snake case", async () => {
       const mockFetch = jest.fn<typeof fetch>().mockResolvedValue(
         new Response("{}", {
           status: 200,
@@ -481,16 +481,18 @@ describe("Client", () => {
         {
           score: 1,
           extendTraceRetention: false,
+          feedbackConfig: { type: "continuous", min: 0, max: 10 },
           sessionId: "550e8400-e29b-41d4-a716-446655440001",
         },
       );
 
       const [, init] = mockFetch.mock.calls[0];
-      expect(JSON.parse(init?.body as string)).toEqual(
-        expect.objectContaining({
-          extend_trace_retention: false,
-        }),
-      );
+      const body = JSON.parse(init?.body as string);
+      expect(body).toMatchObject({
+        extend_trace_retention: false,
+        feedback_config: { type: "continuous", min: 0, max: 10 },
+      });
+      expect(body).not.toHaveProperty("feedbackConfig");
     });
 
     it("uses the supplied experiment session ID for evaluation feedback", async () => {

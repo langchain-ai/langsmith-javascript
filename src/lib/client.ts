@@ -521,7 +521,7 @@ interface FeedbackCreate {
   correction?: object | null;
   comment?: string | null;
   feedback_source?: feedback_source | KVMap | null;
-  feedbackConfig?: FeedbackConfig;
+  feedback_config?: FeedbackConfig;
   session_id?: string;
   start_time?: number | string;
   comparative_experiment_id?: string;
@@ -604,8 +604,10 @@ export type CreateFeedbackOptions = {
   feedbackId?: string;
   /**
    * Highly recommended. The trace the run belongs to (equals `runId` for a root run).
-   * When set, the feedback is batched and sent in the background; call
-   * `awaitPendingTraceBatches()` to wait for delivery.
+   * When batching is available, feedback is submitted in the background; call
+   * `awaitPendingTraceBatches()` to wait for delivery. Feedback with
+   * `feedbackConfig` is sent separately from its run. In manual flush mode,
+   * call `flush()` to submit queued runs and feedback.
    */
   traceId?: string;
   comparativeExperimentId?: string;
@@ -1206,6 +1208,10 @@ export class Client implements LangSmithTracingClientInterface {
    * serialize) that hasn't yet registered with batchIngestCaller.queue.
    */
   private _pendingDrains = new Set<Promise<unknown>>();
+
+  private _pendingRunCreates = new Map<string, Set<Promise<void>>>();
+
+  private _pendingStandaloneFeedback = new Set<Promise<void>>();
 
   /**
    * Open gzip buffers, one per destination, that queued run operations are
@@ -2263,9 +2269,11 @@ export class Client implements LangSmithTracingClientInterface {
   private drainAutoBatchQueue({
     batchSizeLimitBytes,
     batchSizeLimit,
+    standaloneFeedback,
   }: {
     batchSizeLimitBytes: number;
     batchSizeLimit: number;
+    standaloneFeedback?: FeedbackCreate[];
   }) {
     const promises = [];
     while (this.autoBatchQueue.items.length > 0) {
@@ -2279,6 +2287,13 @@ export class Client implements LangSmithTracingClientInterface {
       }
       const batchesByDestination = batch.reduce(
         (acc, item) => {
+          if (standaloneFeedback !== undefined && item.action === "feedback") {
+            const feedback = item.item as FeedbackCreate;
+            if (feedback.feedback_config !== undefined) {
+              standaloneFeedback.push(feedback);
+              return acc;
+            }
+          }
           const apiUrl = item.apiUrl ?? this.apiUrl;
           const apiKey = item.apiKey ?? this.apiKey;
           // Not `?? this.workspaceId`: _applyReplicaWorkspace decides for the base one.
@@ -2545,6 +2560,16 @@ export class Client implements LangSmithTracingClientInterface {
       );
     }
     const itemPromise = this.autoBatchQueue.push(item);
+    const runId = item.item.id;
+    if (!this.manualFlushMode && item.action === "create" && runId != null) {
+      const pending = this._pendingRunCreates.get(runId) ?? new Set();
+      this._pendingRunCreates.set(runId, pending);
+      pending.add(itemPromise);
+      void itemPromise.then(() => {
+        pending.delete(itemPromise);
+        if (pending.size === 0) this._pendingRunCreates.delete(runId);
+      });
+    }
     if (this.manualFlushMode) {
       // Rely on manual flushing in serverless environments
       return itemPromise;
@@ -2917,19 +2942,30 @@ export class Client implements LangSmithTracingClientInterface {
     }
   }
 
-  /**
-   * Flushes current queued traces.
-   */
+  /** Flushes queued traces and sends any separately queued feedback. */
   public async flush() {
     const sizeLimitBytes = await this._getBatchSizeLimitBytes();
     const sizeLimit = await this._getBatchSizeLimit();
-    await Promise.all([
+    const standaloneFeedback: FeedbackCreate[] = [];
+    const pendingFeedback = [...this._pendingStandaloneFeedback];
+    const pendingDrains = [...this._pendingDrains];
+    const traceFlush = Promise.all([
       this.drainAutoBatchQueue({
         batchSizeLimitBytes: sizeLimitBytes,
         batchSizeLimit: sizeLimit,
+        standaloneFeedback,
       }),
       this._flushCompressedBuffers(),
     ]);
+    this._trackDrain(traceFlush.catch(() => undefined));
+    await traceFlush;
+    if (standaloneFeedback.length > 0) {
+      await Promise.all(pendingDrains);
+      for (const feedback of standaloneFeedback) {
+        pendingFeedback.push(this._postQueuedFeedback(feedback));
+      }
+    }
+    await Promise.all(pendingFeedback);
   }
 
   private _cloneCurrentOTELContext() {
@@ -6194,7 +6230,7 @@ export class Client implements LangSmithTracingClientInterface {
       comment,
       feedback_source: feedback_source,
       comparative_experiment_id: comparativeExperimentId,
-      feedbackConfig,
+      feedback_config: feedbackConfig,
       session_id: sessionId ?? projectId,
       start_time: startTime,
       extend_trace_retention: extendTraceRetention,
@@ -6216,17 +6252,28 @@ export class Client implements LangSmithTracingClientInterface {
       extendTraceRetention !== false &&
       (await this._canBatchFeedback())
     ) {
-      void this.processRunOperation({
-        action: "feedback",
-        item: {
-          ...payload,
-          // Multipart parses start_time as a timestamp string only.
-          start_time:
-            typeof startTime === "number"
-              ? new Date(startTime).toISOString()
-              : startTime,
-        },
-      }).catch(console.error);
+      const item = {
+        ...payload,
+        // Multipart parses start_time as a timestamp string only.
+        start_time:
+          typeof startTime === "number"
+            ? new Date(startTime).toISOString()
+            : startTime,
+      };
+      if (feedbackConfig !== undefined && !this.manualFlushMode) {
+        const pendingCreates = this._pendingRunCreates.get(runId) ?? [];
+        const submission = Promise.all(pendingCreates).then(() =>
+          this._postQueuedFeedback(item),
+        );
+        this._pendingStandaloneFeedback.add(submission);
+        void submission.then(() =>
+          this._pendingStandaloneFeedback.delete(submission),
+        );
+      } else {
+        void this.processRunOperation({ action: "feedback", item }).catch(
+          console.error,
+        );
+      }
       return feedback as Feedback;
     }
     await this._postFeedback(payload);
@@ -6245,9 +6292,22 @@ export class Client implements LangSmithTracingClientInterface {
     return serverInfo?.batch_ingest_config?.use_multipart_endpoint ?? true;
   }
 
+  private async _postQueuedFeedback(feedback: FeedbackCreate): Promise<void> {
+    try {
+      await this._postFeedback(feedback, { serializeForTracing: true });
+    } catch (error) {
+      console.error(`Error uploading feedback for ${feedback.key}:`, error);
+    }
+  }
+
   private async _postFeedback(
     feedback: FeedbackCreate,
-    options?: { apiKey?: string; apiUrl?: string; workspaceId?: string },
+    options?: {
+      apiKey?: string;
+      apiUrl?: string;
+      workspaceId?: string;
+      serializeForTracing?: boolean;
+    },
   ): Promise<void> {
     const headers: Record<string, string> = {
       ...this._mergedHeaders,
@@ -6257,7 +6317,12 @@ export class Client implements LangSmithTracingClientInterface {
       headers["x-api-key"] = options.apiKey;
     }
     this._applyReplicaWorkspace(headers, options);
-    const body = JSON.stringify(feedback);
+    const body = options?.serializeForTracing
+      ? await this._serializeBody(
+          feedback,
+          `Serializing feedback with id: ${feedback.id}`,
+        )
+      : JSON.stringify(feedback);
     await this.caller.call(async () => {
       const res = await this._fetch(
         `${options?.apiUrl ?? this.apiUrl}/feedback`,
@@ -8885,7 +8950,9 @@ export class Client implements LangSmithTracingClientInterface {
     for (let pass = 0; pass < 2; pass++) {
       clearTimeout(this._compressedFlushTimeout);
       this._compressedFlushTimeout = undefined;
-      await this._flushCompressedBuffers();
+      const flush = this._flushCompressedBuffers();
+      this._trackDrain(flush.catch(() => undefined));
+      await flush;
       while (this._pendingDrains.size > 0) {
         await Promise.all([...this._pendingDrains]);
       }
@@ -8893,6 +8960,7 @@ export class Client implements LangSmithTracingClientInterface {
     await Promise.all([
       ...this.autoBatchQueue.items.map(({ itemPromise }) => itemPromise),
       this.batchIngestCaller.queue.onIdle(),
+      ...this._pendingStandaloneFeedback,
     ]);
     if (this.langSmithToOTELTranslator !== undefined) {
       await getDefaultOTLPTracerComponents()?.DEFAULT_LANGSMITH_SPAN_PROCESSOR?.forceFlush();

@@ -81,6 +81,276 @@ const parseMockRequestBody = async (
   return reconstructedBody;
 };
 
+it.each([
+  ["automatic multipart", false, false],
+  ["automatic gzip multipart", false, true],
+  ["manual flush", true, false],
+] as const)(
+  "isolates a feedback config mismatch from traces and other feedback: %s",
+  async (_mode, manualFlushMode, gzip) => {
+    const runId = uuidv4();
+    const sessionId = uuidv4();
+    const accepted: string[] = [];
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const mismatch = "feedback config does not match the enforced config";
+    const fetchImplementation = jest.fn<typeof fetch>(async (url, init) => {
+      if (String(url).endsWith("/info")) {
+        return Response.json({
+          batch_ingest_config: { use_multipart_endpoint: true },
+          instance_flags: { gzip_body_enabled: gzip },
+        });
+      }
+      if (String(url).endsWith("/runs/multipart")) {
+        const body = await parseMockRequestBody(new Response(init?.body).body!);
+        if (body.feedback?.some((f: any) => f.feedback_config?.max === 10)) {
+          return new Response(mismatch, { status: 400 });
+        }
+        accepted.push(...body.post.map((run: RunCreate) => run.id));
+        accepted.push(
+          ...(body.feedback ?? []).map((f: any) => `batch:${f.key}`),
+        );
+        return Response.json({});
+      }
+      expect(String(url)).toBe("http://localhost:1984/feedback");
+      const feedback = await new Response(init?.body).json();
+      if (!accepted.includes(feedback.run_id)) {
+        return new Response("run has not been submitted", { status: 409 });
+      }
+      if (feedback.feedback_config?.max === 10) {
+        return new Response(mismatch, { status: 400 });
+      }
+      expect(feedback.feedback_source.metadata.recordId).toBe(
+        "9007199254740993",
+      );
+      accepted.push(`direct:${feedback.key}`);
+      return Response.json({});
+    });
+    const client = new Client({
+      apiUrl: "http://localhost:1984",
+      apiKey: "test-api-key",
+      fetchImplementation,
+      callerOptions: { maxRetries: 0 },
+      manualFlushMode,
+    });
+    const { dottedOrder } = convertToDottedOrderFormat(
+      Date.now() / 1000,
+      runId,
+    );
+    await client.createRun({
+      id: runId,
+      project_name: "test_project",
+      name: "test_run",
+      run_type: "llm",
+      inputs: {},
+      trace_id: runId,
+      dotted_order: dottedOrder,
+    });
+    const params = { runId, traceId: runId, sessionId, score: 1 };
+    await client.createFeedback({ ...params, key: "plain" });
+    try {
+      const results = await client.logEvaluationFeedback(
+        [
+          {
+            key: "first",
+            score: 1,
+            feedbackConfig: { type: "continuous", max: 5 },
+          },
+          {
+            key: "invalid",
+            score: 1,
+            feedbackConfig: { type: "continuous", max: 10 },
+          },
+          {
+            key: "valid",
+            score: 1,
+            feedbackConfig: { type: "continuous", max: 5 },
+          },
+        ],
+        { id: runId, trace_id: runId, session_id: sessionId } as any,
+        { recordId: 9007199254740993n },
+      );
+      expect(results.map(({ key }) => key)).toEqual([
+        "first",
+        "invalid",
+        "valid",
+      ]);
+      if (manualFlushMode) {
+        expect(accepted).toEqual([]);
+        await client.flush();
+      } else {
+        await client.awaitPendingTraceBatches();
+      }
+      expect(accepted).toEqual([
+        runId,
+        "batch:plain",
+        "direct:first",
+        "direct:valid",
+      ]);
+      expect(errors).toHaveBeenCalledWith(
+        expect.stringContaining("invalid"),
+        expect.objectContaining({ message: expect.stringContaining(mismatch) }),
+      );
+    } finally {
+      errors.mockRestore();
+    }
+  },
+);
+
+it.each([false, true])(
+  "sends isolated feedback without waiting for an unrelated upload (gzip: %s)",
+  async (gzip) => {
+    const runId = uuidv4();
+    const unrelatedId = uuidv4();
+    let finishUnrelated!: () => void;
+    const holdUnrelated = new Promise<void>((resolve) => {
+      finishUnrelated = resolve;
+    });
+    let notifyUnrelatedStarted!: () => void;
+    const unrelatedStarted = new Promise<void>((resolve) => {
+      notifyUnrelatedStarted = resolve;
+    });
+    let notifyFeedbackSent!: () => void;
+    const feedbackSent = new Promise<void>((resolve) => {
+      notifyFeedbackSent = resolve;
+    });
+    let targetUploaded = false;
+    let feedbackBeforeTarget = false;
+    const client = new Client({
+      apiUrl: "http://localhost:1984",
+      apiKey: "test-api-key",
+      batchSizeLimit: 1,
+      fetchImplementation: async (url, init) => {
+        if (String(url).endsWith("/info")) {
+          return Response.json({
+            batch_ingest_config: { use_multipart_endpoint: true },
+            instance_flags: { gzip_body_enabled: gzip },
+          });
+        }
+        if (String(url).endsWith("/runs/multipart")) {
+          const body = await parseMockRequestBody(
+            new Response(init?.body).body!,
+          );
+          if (body.post.some((run: RunCreate) => run.id === unrelatedId)) {
+            notifyUnrelatedStarted();
+            await holdUnrelated;
+          } else {
+            targetUploaded = true;
+          }
+        } else if (String(url).endsWith("/feedback")) {
+          feedbackBeforeTarget = !targetUploaded;
+          notifyFeedbackSent();
+        }
+        return Response.json({});
+      },
+    });
+    const createRun = (id: string) =>
+      client.createRun({
+        id,
+        project_name: "test_project",
+        name: "test_run",
+        run_type: "llm",
+        inputs: {},
+        trace_id: id,
+        dotted_order: convertToDottedOrderFormat(Date.now() / 1000, id)
+          .dottedOrder,
+      });
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const beforeDeadline = new Promise<never>((_, reject) => {
+      deadline = setTimeout(
+        () =>
+          reject(
+            new Error(
+              "Feedback did not progress while an unrelated upload was held",
+            ),
+          ),
+        2500,
+      );
+    });
+    try {
+      await createRun(unrelatedId);
+      await Promise.race([unrelatedStarted, beforeDeadline]);
+      await createRun(runId);
+      const queued = client.createFeedback({
+        runId,
+        traceId: runId,
+        sessionId: uuidv4(),
+        key: "quality",
+        score: 1,
+        feedbackConfig: { type: "continuous", max: 5 },
+      });
+      await Promise.race([Promise.all([queued, feedbackSent]), beforeDeadline]);
+      expect(feedbackBeforeTarget).toBe(false);
+    } finally {
+      clearTimeout(deadline);
+      finishUnrelated();
+      await client.awaitPendingTraceBatches();
+    }
+  },
+);
+
+it.each([false, true])(
+  "flush waits for automatic configured feedback (gzip: %s)",
+  async (gzip) => {
+    const runId = uuidv4();
+    let notifyFeedbackStarted!: () => void;
+    const feedbackStarted = new Promise<void>((resolve) => {
+      notifyFeedbackStarted = resolve;
+    });
+    let finishFeedback!: () => void;
+    const holdFeedback = new Promise<void>((resolve) => {
+      finishFeedback = resolve;
+    });
+    const client = new Client({
+      apiUrl: "http://localhost:1984",
+      apiKey: "test-api-key",
+      fetchImplementation: async (url) => {
+        if (String(url).endsWith("/info")) {
+          return Response.json({
+            batch_ingest_config: { use_multipart_endpoint: true },
+            instance_flags: { gzip_body_enabled: gzip },
+          });
+        }
+        if (String(url).endsWith("/feedback")) {
+          notifyFeedbackStarted();
+          await holdFeedback;
+        }
+        return Response.json({});
+      },
+    });
+    await client.createRun({
+      id: runId,
+      project_name: "test_project",
+      name: "test_run",
+      run_type: "llm",
+      inputs: {},
+      trace_id: runId,
+      dotted_order: convertToDottedOrderFormat(Date.now() / 1000, runId)
+        .dottedOrder,
+    });
+    await client.createFeedback({
+      runId,
+      traceId: runId,
+      sessionId: uuidv4(),
+      key: "quality",
+      score: 1,
+      feedbackConfig: { type: "continuous", max: 5 },
+    });
+    let flushed = false;
+    const flush = client.flush().then(() => {
+      flushed = true;
+    });
+    try {
+      await feedbackStarted;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(flushed).toBe(false);
+    } finally {
+      finishFeedback();
+      await flush;
+      await client.awaitPendingTraceBatches();
+    }
+  },
+);
+
 // prettier-ignore
 const ENDPOINT_TYPES = [
   "batch",
