@@ -311,6 +311,16 @@ export interface AzureDataPlaneCreateRequest {
   byoiam?: AzureDataPlaneCreateRequest.Byoiam;
 
   /**
+   * CustomHostname is the data plane hostname, such as langsmith.example.com. Write
+   * the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
+   * langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname
+   * at the ingress address. LangSmith makes no DNS records and no certificates for
+   * it. It cannot change after creation. Omit it for
+   * <data plane ID>.<LangSmith BYOC zone>.
+   */
+  custom_hostname?: string;
+
+  /**
    * PrivateLink adds an Azure Private Link Service, so private endpoints in other
    * VNets reach the data plane without peering. Requires a private load balancer.
    * Defaults to false.
@@ -960,6 +970,16 @@ export declare namespace DataPlaneCreateParams {
      * assignment on the resource group.
      */
     byoiam?: AzureDataPlaneCreateRequest.Byoiam;
+
+    /**
+     * CustomHostname is the data plane hostname, such as langsmith.example.com. Write
+     * the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
+     * langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname
+     * at the ingress address. LangSmith makes no DNS records and no certificates for
+     * it. It cannot change after creation. Omit it for
+     * <data plane ID>.<LangSmith BYOC zone>.
+     */
+    custom_hostname?: string;
 
     /**
      * PrivateLink adds an Azure Private Link Service, so private endpoints in other
