@@ -53,7 +53,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
     const agent = new Agent({
       name: "TestAgent",
       instructions: "You are a helpful assistant. Be concise.",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
     });
 
     const result = await run(
@@ -91,7 +92,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
       name: "WeatherAgent",
       instructions:
         "You are a weather assistant. Use the get_weather tool when asked about weather.",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
       tools: [weatherTool],
     });
 
@@ -109,7 +111,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
     const haikuAgent = new Agent({
       name: "HaikuAgent",
       instructions: "You only respond in haikus (5-7-5 syllable pattern).",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
     });
 
     // Create a main agent that can hand off
@@ -117,7 +120,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
       name: "MainAgent",
       instructions:
         "You are a helpful assistant. If asked for a haiku, hand off to the HaikuAgent.",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
       handoffs: [handoff(haikuAgent)],
     });
 
@@ -135,7 +139,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
     const agent = new Agent({
       name: "StreamingAgent",
       instructions: "You are a helpful assistant. Be concise.",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
     });
 
     const streamedResult = await run(agent, "Count from 1 to 5.", {
@@ -163,8 +168,6 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
     const agent = new Agent({
       name: "CustomAgent",
       instructions: "You are a helpful assistant.",
-      // gpt-5-nano is a reasoning model and does not accept `temperature`,
-      // so use a non-reasoning model here.
       model: "gpt-4.1-mini",
       modelSettings: {
         temperature: 0,
@@ -180,7 +183,8 @@ describe("OpenAIAgentsTracingProcessor - Real API Integration", () => {
     const agent = new Agent({
       name: "MultiRunAgent",
       instructions: "You are a helpful assistant. Be very concise.",
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      modelSettings: { reasoning: { effort: "none" } },
     });
 
     // Run multiple times

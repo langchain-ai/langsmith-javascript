@@ -616,11 +616,9 @@ test("responses.create without storage traces creation but not failed retrieval"
 
   // Create a response (this should be traced)
   const createResponse = await openai.responses.create({
-    model: "gpt-5-nano",
+    model: "gpt-6-luna",
     store: false,
-    reasoning: {
-      effort: "low",
-    },
+    reasoning: { effort: "none" },
     metadata: {
       request_key: "request_value",
     },
@@ -661,13 +659,11 @@ test("responses.create without storage traces creation but not failed retrieval"
     const body = parseRequestBody((call[1] as any).body);
     expect(body.extra.metadata).toMatchObject({
       request_key: "request_value",
-      ls_model_name: "gpt-5-nano",
+      ls_model_name: "gpt-6-luna",
       ls_model_type: "chat",
       ls_provider: "openai",
       ls_invocation_params: {
-        reasoning: {
-          effort: "low",
-        },
+        reasoning: { effort: "none" },
       },
     });
   }
@@ -967,7 +963,8 @@ const usageMetadataTestCases = [
   {
     description: "flex service tier",
     params: {
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
+      reasoning_effort: "none",
       messages: [{ role: "user", content: "howdy" }],
       service_tier: "flex",
     },

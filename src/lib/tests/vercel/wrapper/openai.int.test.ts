@@ -30,7 +30,7 @@ const {
 
 test("wrap generateText", async () => {
   const result = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -46,7 +46,7 @@ test("wrap generateText", async () => {
       }),
     },
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
   expect(result.text).toBeDefined();
   expect(result.text.length).toBeGreaterThan(0);
@@ -74,7 +74,7 @@ test("wrap generateText with tool class", async () => {
   }
 
   const result = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -88,7 +88,7 @@ test("wrap generateText with tool class", async () => {
       ),
     },
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
   expect(result.text).toBeDefined();
   expect(result.text.length).toBeGreaterThan(0);
@@ -100,7 +100,7 @@ test("wrap generateText with flex service tier", async () => {
   const { client, callSpy } = mockClient();
 
   const result = await generateText({
-    model: openai("gpt-5-mini"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -109,6 +109,7 @@ test("wrap generateText with flex service tier", async () => {
     ],
     providerOptions: {
       openai: {
+        reasoningEffort: "low",
         serviceTier: "flex",
       },
       langsmith: createLangSmithProviderOptions({
@@ -151,7 +152,7 @@ test("wrap generateText with flex service tier", async () => {
 
 test("wrap streamText", async () => {
   const result = streamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -167,7 +168,7 @@ test("wrap streamText", async () => {
       }),
     },
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
   let total = "";
   for await (const chunk of result.textStream) {
@@ -183,7 +184,7 @@ test("wrap streamText with service tier", async () => {
   const { client, callSpy } = mockClient();
 
   const result = streamText({
-    model: openai("gpt-5-mini"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -192,6 +193,7 @@ test("wrap streamText with service tier", async () => {
     ],
     providerOptions: {
       openai: {
+        reasoningEffort: "low",
         serviceTier: "flex",
       },
       langsmith: createLangSmithProviderOptions({
@@ -236,7 +238,8 @@ test("wrap generateText with an output schema", async () => {
     schema,
   });
   const result = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -256,7 +259,8 @@ test.skip("wrap generateObject (deprecated)", async () => {
     color: z.string(),
   });
   const result = await generateObject({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -279,7 +283,8 @@ test("wrap streamText with an output schema", async () => {
     schema,
   });
   const result = streamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -304,7 +309,8 @@ test.skip("wrap streamObject", async () => {
     color: z.string(),
   });
   const result = streamObject({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -328,7 +334,8 @@ requires("require_provider", "require_v2").test("can set run id", async () => {
   const client = new Client();
   const { generateText } = wrapAISDK(ai, { id: runId });
   await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -350,7 +357,7 @@ test("should reuse tool def without double wrapping tool traces", async () => {
     }),
   };
   const result = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -359,14 +366,14 @@ test("should reuse tool def without double wrapping tool traces", async () => {
     ],
     tools: toolDef,
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
   expect(result.text).toBeDefined();
   expect(result.text.length).toBeGreaterThan(0);
   expect(result.usage).toBeDefined();
   expect(result.providerMetadata).toBeDefined();
   const result2 = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [
       {
         role: "user",
@@ -375,7 +382,7 @@ test("should reuse tool def without double wrapping tool traces", async () => {
     ],
     tools: toolDef,
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
   expect(result2.text).toBeDefined();
   expect(result2.text.length).toBeGreaterThan(0);
@@ -405,7 +412,8 @@ test.skip("image and file data normalization", async () => {
   const imgUrlObject = new URL("https://smith.langchain.com/og_image.png");
 
   const result = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [
       {
         role: "user",
@@ -471,9 +479,10 @@ test("process inputs and outputs", async () => {
     },
   });
   const { text } = await generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     prompt: "What is the capital of France?",
     providerOptions: {
+      openai: { reasoningEffort: "none" },
       langsmith: lsConfig,
     },
   });
@@ -491,7 +500,8 @@ test("generateText with output should display as structured object in LangSmith"
   const { generateText: wrappedGenerateText } = wrapAISDK(ai);
 
   const result = await wrappedGenerateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "What's the weather in Prague? Return a structured response.",
     output: ai.Output.object({ schema: outputSchema }),
   });
@@ -516,7 +526,8 @@ test("streamText with output should display as structured object in LangSmith", 
   const { streamText: wrappedStreamText } = wrapAISDK(ai);
 
   const result = wrappedStreamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "What's the weather in Paris? Return a structured response.",
     output: ai.Output.object({
       schema: outputSchema,
@@ -545,7 +556,8 @@ it.skip("openai cache with large prompt for automatic caching", async () => {
       // First call - should create cache due to large prompt (>1024 tokens)
       try {
         const res1 = await generateText({
-          model: openai("gpt-5-nano"),
+          model: openai("gpt-6-luna"),
+          providerOptions: { openai: { reasoningEffort: "none" } },
           messages: [
             {
               role: "system",
@@ -569,7 +581,8 @@ it.skip("openai cache with large prompt for automatic caching", async () => {
       // Second call - should read from cache with same large context
       try {
         const res2 = await generateText({
-          model: openai("gpt-5-nano"),
+          model: openai("gpt-6-luna"),
+          providerOptions: { openai: { reasoningEffort: "none" } },
           messages: [
             {
               role: "system",
@@ -615,7 +628,8 @@ it.skip("openai cache with streamText", async () => {
       // First call - should create cache due to large prompt (>1024 tokens)
       try {
         const { textStream } = streamText({
-          model: openai("gpt-5-nano"),
+          model: openai("gpt-6-luna"),
+          providerOptions: { openai: { reasoningEffort: "none" } },
           messages: [
             {
               role: "system",
@@ -644,7 +658,7 @@ it.skip("openai cache with streamText", async () => {
       // Second call - should read from cache with same large context
       try {
         const { textStream } = streamText({
-          model: openai("gpt-5-nano"),
+          model: openai("gpt-6-luna"),
           messages: [
             {
               role: "system",
@@ -658,6 +672,7 @@ it.skip("openai cache with streamText", async () => {
           ],
           providerOptions: {
             openai: {
+              reasoningEffort: "none",
               stream_options: {
                 include_usage: true,
               },
@@ -691,7 +706,8 @@ it.skip("openai cache with streamText", async () => {
 
 test.skip("ToolLoopAgent generate", async () => {
   const agent = new ToolLoopAgent({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     tools: {
       listOrders: tool({
         description: "list all orders",
@@ -710,7 +726,8 @@ test.skip("ToolLoopAgent generate", async () => {
 
 test.skip("ToolLoopAgent stream", async () => {
   const agent = new ToolLoopAgent({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     tools: {
       listOrders: tool({
         description: "list all orders",

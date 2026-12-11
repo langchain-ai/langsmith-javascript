@@ -28,11 +28,11 @@ test("telemetry generateText basic", async () => {
     fetchImplementation: callSpy,
   });
 
-  const model = openai("gpt-5-nano");
   const userMessage = "What color is the sky? Answer in one word: blue.";
 
   const result = await ai.generateText({
-    model,
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [{ role: "user", content: userMessage }],
     telemetry: {
       integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
@@ -100,7 +100,7 @@ test("telemetry generateText with tools", async () => {
     "What are my orders? My user ID is 123. Always use tools.";
 
   const result = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [{ role: "user", content: userContent }],
     tools: {
       listOrders: tool({
@@ -111,7 +111,7 @@ test("telemetry generateText with tools", async () => {
       }),
     },
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
     telemetry: {
       integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
     },
@@ -231,7 +231,7 @@ test("telemetry streamText", async () => {
   const userContent =
     "What are my orders? My user ID is 123. Always use tools.";
   const streamResult = ai.streamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
     messages: [{ role: "user", content: userContent }],
     telemetry: {
       integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
@@ -245,7 +245,7 @@ test("telemetry streamText", async () => {
       }),
     },
     stopWhen: stepCountIs(10),
-    providerOptions: { openai: { store: false } },
+    providerOptions: { openai: { reasoningEffort: "none", store: false } },
   });
 
   let total = "";
@@ -344,9 +344,11 @@ test("telemetry generateText with flex service tier", async () => {
   const userMessage = "What color is the sky in one word: blue.";
 
   const result = await ai.generateText({
-    model: openai("gpt-5-mini"),
+    model: openai("gpt-6-luna"),
     messages: [{ role: "user", content: userMessage }],
-    providerOptions: { openai: { serviceTier: "flex" } },
+    providerOptions: {
+      openai: { reasoningEffort: "medium", serviceTier: "flex" },
+    },
     telemetry: {
       integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
     },
@@ -412,7 +414,8 @@ test("telemetry generateObject", async () => {
   const userMessage = "What color is the sky? Respond with JSON only.";
 
   const result = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [{ role: "user", content: userMessage }],
     output: ai.Output.object({ schema }),
     telemetry: {
@@ -472,7 +475,8 @@ test("telemetry streamObject via streamText with output", async () => {
   const userMessage = "What color is the sky? Respond with JSON only.";
 
   const streamResult = ai.streamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [{ role: "user", content: userMessage }],
     output: ai.Output.object({ schema }),
     telemetry: {
@@ -536,7 +540,8 @@ test("telemetry stream cancellation should finish spans cleanly", async () => {
   const userMessage = "Tell me a long story about a cat.";
 
   const streamResult = ai.streamText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     messages: [{ role: "user", content: userMessage }],
     telemetry: {
       integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
@@ -625,7 +630,8 @@ test("telemetry processInputs and processOutputs", async () => {
   });
 
   const result = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "What is the capital of France? Answer: Paris.",
     telemetry: { integrations: [integration] },
   });
@@ -665,7 +671,8 @@ test("telemetry nested under traceable parent", async () => {
   const outerFn = traceable(
     async () => {
       const result = await ai.generateText({
-        model: openai("gpt-5-nano"),
+        model: openai("gpt-6-luna"),
+        providerOptions: { openai: { reasoningEffort: "none" } },
         prompt: "What color is the sky? One word: blue.",
         telemetry: {
           integrations: [LangSmithTelemetry({ client, tracingEnabled: true })],
@@ -725,7 +732,8 @@ test("telemetry tool with nested traceable (sub-agent pattern)", async () => {
   const subAgent = traceable(
     async (query: string) => {
       const subagent = await ai.generateText({
-        model: openai("gpt-5-nano"),
+        model: openai("gpt-6-luna"),
+        providerOptions: { openai: { reasoningEffort: "none" } },
         prompt: `Only say '${query}' and nothing else`,
         telemetry: { integrations: [integration] },
       });
@@ -736,7 +744,8 @@ test("telemetry tool with nested traceable (sub-agent pattern)", async () => {
   );
 
   await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "Call the research tool to search for 'AI trends'",
     tools: {
       research: tool({
@@ -854,7 +863,8 @@ test("telemetry tool error handling", async () => {
   });
 
   const result = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "Get current weather in Tokyo",
     tools: {
       getWeather: tool({
@@ -917,7 +927,8 @@ test("telemetry reuse across sequential generateText calls", async () => {
   });
 
   const result1 = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "What color is the sky? One word: blue.",
     telemetry: { integrations: [integration] },
   });
@@ -954,7 +965,8 @@ test("telemetry reuse across sequential generateText calls", async () => {
   callSpy.mockClear();
 
   const result2 = await ai.generateText({
-    model: openai("gpt-5-nano"),
+    model: openai("gpt-6-luna"),
+    providerOptions: { openai: { reasoningEffort: "none" } },
     prompt: "What color is grass? One word: green.",
     telemetry: { integrations: [integration] },
   });

@@ -711,7 +711,8 @@ test("evaluate succeeds with child runs that take a while to resolve", async () 
   const target = async () => {
     void generateText({
       prompt: "Hello world",
-      model: openai("gpt-5-nano"),
+      model: openai("gpt-6-luna"),
+      providerOptions: { openai: { reasoningEffort: "none" } },
     });
     return { foo: "foo" };
   };
