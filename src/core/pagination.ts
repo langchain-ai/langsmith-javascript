@@ -546,3 +546,60 @@ export class ItemsCursorGetPagination<Item>
     };
   }
 }
+
+export interface ItemsBidirectionalCursorGetPaginationResponse<Item> {
+  items: Array<Item>;
+
+  next_cursor: string;
+
+  previous_cursor: string;
+}
+
+export interface ItemsBidirectionalCursorGetPaginationParams {
+  cursor?: string;
+
+  page_size?: number;
+}
+
+export class ItemsBidirectionalCursorGetPagination<Item>
+  extends AbstractPage<Item>
+  implements ItemsBidirectionalCursorGetPaginationResponse<Item>
+{
+  items: Array<Item>;
+
+  next_cursor: string;
+
+  previous_cursor: string;
+
+  constructor(
+    client: Langsmith,
+    response: Response,
+    body: ItemsBidirectionalCursorGetPaginationResponse<Item>,
+    options: FinalRequestOptions,
+  ) {
+    super(client, response, body, options);
+
+    this.items = body.items || [];
+    this.next_cursor = body.next_cursor || '';
+    this.previous_cursor = body.previous_cursor || '';
+  }
+
+  getPaginatedItems(): Item[] {
+    return this.items ?? [];
+  }
+
+  nextPageRequestOptions(): PageRequestOptions | null {
+    const cursor = this.next_cursor;
+    if (!cursor) {
+      return null;
+    }
+
+    return {
+      ...this.options,
+      query: {
+        ...maybeObj(this.options.query),
+        cursor,
+      },
+    };
+  }
+}

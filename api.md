@@ -386,7 +386,7 @@ Methods:
 
 - <code title="post /api/v1/platform/annotation-queues/{queue_id}/items">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">create</a>(queueID, { ...params }) -> ItemCreateResponse</code>
 - <code title="patch /api/v1/platform/annotation-queues/{queue_id}/items/{item_id}">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">update</a>(itemID, { ...params }) -> ItemUpdateResponse</code>
-- <code title="get /api/v1/platform/annotation-queues/{queue_id}/items">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">list</a>(queueID, { ...params }) -> ItemListResponsesItemsCursorGetPagination</code>
+- <code title="get /api/v1/platform/annotation-queues/{queue_id}/items">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">list</a>(queueID, { ...params }) -> ItemListResponsesItemsBidirectionalCursorGetPagination</code>
 - <code title="delete /api/v1/platform/annotation-queues/{queue_id}/items/{item_id}/finals/{key}">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">clearFinal</a>(key, { ...params }) -> void</code>
 - <code title="post /api/v1/platform/annotation-queues/items/{queue_item_id}/status">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">createStatus</a>(queueItemID, { ...params }) -> ItemCreateStatusResponse</code>
 - <code title="post /api/v1/platform/annotation-queues/{queue_id}/items/delete">client.annotationQueues.items.<a href="./src/resources/annotation-queues/items.ts">deleteAll</a>(queueID, { ...params }) -> ItemDeleteAllResponse</code>

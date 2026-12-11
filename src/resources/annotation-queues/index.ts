@@ -50,7 +50,7 @@ export {
   type ItemRetrieveReviewsParams,
   type ItemSetFinalParams,
   type ItemSetReviewParams,
-  type ItemListResponsesItemsCursorGetPagination,
+  type ItemListResponsesItemsBidirectionalCursorGetPagination,
 } from './items';
 export {
   Reviewers,

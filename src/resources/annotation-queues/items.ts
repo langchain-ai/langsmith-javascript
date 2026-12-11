@@ -4,8 +4,8 @@ import { APIResource } from '../../core/resource';
 import * as ItemsAPI from './items';
 import { APIPromise } from '../../core/api-promise';
 import {
-  ItemsCursorGetPagination,
-  type ItemsCursorGetPaginationParams,
+  ItemsBidirectionalCursorGetPagination,
+  type ItemsBidirectionalCursorGetPaginationParams,
   PagePromise,
 } from '../../core/pagination';
 import { buildHeaders } from '../../internal/headers';
@@ -51,7 +51,10 @@ export class Items extends APIResource {
    * time; items with no start time are excluded when either bound is set.
    * direction=backward returns the page before the supplied cursor, or the last page
    * of the list when no cursor is given. Items in a page are always in list order;
-   * use previous_cursor to keep going backward. open, waiting_on_others and
+   * use previous_cursor to keep going backward. next_cursor marks the end of the
+   * page; pass it with direction=forward to get the page after it. SDK auto-paging
+   * sends next_cursor with your original direction, so to page backward, call list
+   * once per page and pass previous_cursor. open, waiting_on_others and
    * needs_my_review list oldest first; needs_others_review and archived list newest
    * first, so their last page holds the oldest items. The response contains item
    * metadata only, not expanded run or thread payloads. status=open returns every
@@ -65,10 +68,10 @@ export class Items extends APIResource {
     queueID: string,
     query: ItemListParams,
     options?: RequestOptions,
-  ): PagePromise<ItemListResponsesItemsCursorGetPagination, ItemListResponse> {
+  ): PagePromise<ItemListResponsesItemsBidirectionalCursorGetPagination, ItemListResponse> {
     return this._client.getAPIList(
       path`/api/v1/platform/annotation-queues/${queueID}/items`,
-      ItemsCursorGetPagination<ItemListResponse>,
+      ItemsBidirectionalCursorGetPagination<ItemListResponse>,
       { query, ...options },
     );
   }
@@ -212,7 +215,8 @@ export class Items extends APIResource {
   }
 }
 
-export type ItemListResponsesItemsCursorGetPagination = ItemsCursorGetPagination<ItemListResponse>;
+export type ItemListResponsesItemsBidirectionalCursorGetPagination =
+  ItemsBidirectionalCursorGetPagination<ItemListResponse>;
 
 export type AnnotationQueueItemAgreementState = 'agreed' | 'disagreed' | 'none';
 
@@ -506,7 +510,7 @@ export interface ItemUpdateParams {
   last_reviewed_time?: string;
 }
 
-export interface ItemListParams extends ItemsCursorGetPaginationParams {
+export interface ItemListParams extends ItemsBidirectionalCursorGetPaginationParams {
   /**
    * Review section: open, waiting_on_others, needs_my_review, needs_others_review,
    * or archived
@@ -696,7 +700,7 @@ export declare namespace Items {
     type ItemRetrievePlacementResponse as ItemRetrievePlacementResponse,
     type ItemRetrieveReviewsResponse as ItemRetrieveReviewsResponse,
     type ItemSetFinalResponse as ItemSetFinalResponse,
-    type ItemListResponsesItemsCursorGetPagination as ItemListResponsesItemsCursorGetPagination,
+    type ItemListResponsesItemsBidirectionalCursorGetPagination as ItemListResponsesItemsBidirectionalCursorGetPagination,
     type ItemCreateParams as ItemCreateParams,
     type ItemUpdateParams as ItemUpdateParams,
     type ItemListParams as ItemListParams,

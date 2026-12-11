@@ -19,6 +19,8 @@ import {
   AbstractPage,
   type CursorPaginationParams,
   CursorPaginationResponse,
+  type ItemsBidirectionalCursorGetPaginationParams,
+  ItemsBidirectionalCursorGetPaginationResponse,
   type ItemsCursorGetPaginationParams,
   ItemsCursorGetPaginationResponse,
   type ItemsCursorPostPaginationParams,
@@ -1177,6 +1179,12 @@ export declare namespace Langsmith {
   export {
     type ItemsCursorGetPaginationParams as ItemsCursorGetPaginationParams,
     type ItemsCursorGetPaginationResponse as ItemsCursorGetPaginationResponse,
+  };
+
+  export import ItemsBidirectionalCursorGetPagination = Pagination.ItemsBidirectionalCursorGetPagination;
+  export {
+    type ItemsBidirectionalCursorGetPaginationParams as ItemsBidirectionalCursorGetPaginationParams,
+    type ItemsBidirectionalCursorGetPaginationResponse as ItemsBidirectionalCursorGetPaginationResponse,
   };
 
   export { Sql as Sql, type SqlQueryResponse as SqlQueryResponse, type SqlQueryParams as SqlQueryParams };
