@@ -270,6 +270,7 @@ describe("sandbox proxy config helpers", () => {
             mountPath: "/mnt/gcs-data",
             bucket: "gcs-bucket",
             prefix: "datasets",
+            location: "europe-west1",
           }),
         ],
       }),
@@ -304,6 +305,7 @@ describe("sandbox proxy config helpers", () => {
           gcs: {
             bucket: "gcs-bucket",
             prefix: "datasets",
+            location: "europe-west1",
           },
         },
       ],

@@ -192,6 +192,7 @@ export function gcsMount({
   mountPath,
   bucket,
   prefix,
+  location,
   readOnly,
   refreshIntervalSeconds,
   cache,
@@ -200,6 +201,8 @@ export function gcsMount({
   mountPath: string;
   bucket: string;
   prefix?: string;
+  /** Bucket region, such as "europe-west1", to use that region's Cloud Storage endpoint instead of the global one. Leave unset for multi-region or dual-region buckets. */
+  location?: string;
   readOnly?: boolean;
   /** Longest time, in seconds, before a change another client made to the bucket appears in the mount. Defaults to 300 (5 minutes). */
   refreshIntervalSeconds?: number;
@@ -215,6 +218,9 @@ export function gcsMount({
   };
   if (prefix !== undefined) {
     mount.gcs.prefix = requireNonEmptyString(prefix, "prefix");
+  }
+  if (location !== undefined) {
+    mount.gcs.location = requireNonEmptyString(location, "location");
   }
   if (readOnly !== undefined) {
     mount.read_only = readOnly;

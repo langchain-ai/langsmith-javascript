@@ -668,6 +668,14 @@ export interface GCSMountConfig {
   bucket: string;
   /** Optional object prefix inside the bucket. */
   prefix?: string;
+  /**
+   * Optional bucket region, such as "europe-west1". The mount then uses that
+   * region's Cloud Storage endpoint instead of the global one, which is faster
+   * for a bucket far from the sandbox. A regional endpoint serves only buckets
+   * in its region. Leave it unset for a multi-region (US, EU, ASIA) or
+   * dual-region bucket.
+   */
+  location?: string;
 }
 
 /** GCS-backed sandbox mount specification. */
