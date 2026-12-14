@@ -281,6 +281,10 @@ export namespace ItemCreateResponse {
 
     source_proposed_example_id?: string;
 
+    source_rule_id?: string;
+
+    source_type?: 'RULE' | 'UI' | 'API' | 'BULK_ADD' | 'FLAG_ISSUE' | null;
+
     start_time?: string;
 
     thread_id?: string;
@@ -306,6 +310,10 @@ export interface ItemUpdateResponse {
   run_id?: string;
 
   source_proposed_example_id?: string;
+
+  source_rule_id?: string;
+
+  source_type?: 'RULE' | 'UI' | 'API' | 'BULK_ADD' | 'FLAG_ISSUE' | null;
 
   start_time?: string;
 
@@ -354,6 +362,10 @@ export interface ItemListResponse {
   run_id?: string;
 
   source_proposed_example_id?: string;
+
+  source_rule_id?: string;
+
+  source_type?: 'RULE' | 'UI' | 'API' | 'BULK_ADD' | 'FLAG_ISSUE' | null;
 
   start_time?: string;
 
@@ -552,6 +564,11 @@ export interface ItemListParams extends ItemsBidirectionalCursorGetPaginationPar
    * the zero time for no bound
    */
   min_start_time?: string;
+
+  /**
+   * Only items added by this automation rule
+   */
+  source_rule_id?: string;
 }
 
 export interface ItemClearFinalParams {
@@ -611,6 +628,11 @@ export interface ItemRetrieveCountParams {
    * Trace started at or after this time
    */
   min_start_time?: string;
+
+  /**
+   * Only items added by this automation rule
+   */
+  source_rule_id?: string;
 
   /**
    * Archived strictly after this time. Only used when status=archived

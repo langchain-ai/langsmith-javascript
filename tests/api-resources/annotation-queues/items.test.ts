@@ -66,6 +66,7 @@ describe('resource items', () => {
       max_start_time: '2019-12-27T18:11:19.117Z',
       min_start_time: '2019-12-27T18:11:19.117Z',
       page_size: 0,
+      source_rule_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });
   });
 
@@ -137,6 +138,7 @@ describe('resource items', () => {
       has_unresolved_keys: true,
       max_start_time: '2019-12-27T18:11:19.117Z',
       min_start_time: '2019-12-27T18:11:19.117Z',
+      source_rule_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
       start_time: 'start_time',
     });
   });
