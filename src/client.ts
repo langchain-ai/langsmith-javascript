@@ -77,6 +77,7 @@ import {
   CodeEvaluatorTopLevel,
   Evaluator,
   EvaluatorCreateDecisionModelParams,
+  EvaluatorCreateTrajectoryModelParams,
   EvaluatorListParams,
   EvaluatorListResponse,
   EvaluatorListV2Params,
@@ -1305,6 +1306,7 @@ export declare namespace Langsmith {
     type RulesItemsCursorGetPagination as RulesItemsCursorGetPagination,
     type EvaluatorListParams as EvaluatorListParams,
     type EvaluatorCreateDecisionModelParams as EvaluatorCreateDecisionModelParams,
+    type EvaluatorCreateTrajectoryModelParams as EvaluatorCreateTrajectoryModelParams,
     type EvaluatorListV2Params as EvaluatorListV2Params,
   };
 

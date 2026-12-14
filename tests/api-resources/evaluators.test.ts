@@ -90,6 +90,42 @@ describe('resource evaluators', () => {
   });
 
   // Mock server tests are disabled
+  test.skip('createTrajectoryModel: only required params', async () => {
+    const responsePromise = client.evaluators.createTrajectoryModel({
+      display_name: 'display_name',
+      questions: { foo: { instructions: 'instructions', type: 'noul' } },
+      session_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+    });
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('createTrajectoryModel: required and optional params', async () => {
+    const response = await client.evaluators.createTrajectoryModel({
+      display_name: 'display_name',
+      questions: {
+        foo: {
+          instructions: 'instructions',
+          type: 'noul',
+          levels: ['string'],
+          no: 'no',
+          options: ['string'],
+          yes: 'yes',
+        },
+      },
+      session_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      filter: 'filter',
+      sampling_rate: 0,
+    });
+  });
+
+  // Mock server tests are disabled
   test.skip('listV2', async () => {
     const responsePromise = client.evaluators.listV2();
     const rawResponse = await responsePromise.asResponse();

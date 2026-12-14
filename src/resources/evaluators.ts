@@ -37,6 +37,19 @@ export class Evaluators extends APIResource {
   }
 
   /**
+   * Create a raven-1 trajectory model evaluator from its questions, and attach it to
+   * a project to evaluate each thread's trajectory once the thread goes idle. Each
+   * question's key becomes a feedback key. Requires an organization admin to turn on
+   * raven-1.
+   */
+  createTrajectoryModel(
+    body: EvaluatorCreateTrajectoryModelParams,
+    options?: RequestOptions,
+  ): APIPromise<Evaluator> {
+    return this._client.post('/api/v1/runs/rules/trajectory-models', { body, ...options });
+  }
+
+  /**
    * List workspace rules in descending updated_at and id order. Filters combine with
    * AND. Pass next_cursor unchanged with the same filters to continue; concurrent
    * changes can affect later pages.
@@ -587,6 +600,69 @@ export namespace EvaluatorCreateDecisionModelParams {
   }
 }
 
+export interface EvaluatorCreateTrajectoryModelParams {
+  /**
+   * The evaluator's name.
+   */
+  display_name: string;
+
+  /**
+   * The questions, keyed by feedback key, in the order to ask them. Choice questions
+   * take up to 16 options.
+   */
+  questions: { [key: string]: EvaluatorCreateTrajectoryModelParams.Questions };
+
+  /**
+   * The tracing project whose threads to evaluate.
+   */
+  session_id: string;
+
+  /**
+   * Only evaluate threads whose runs match this filter.
+   */
+  filter?: string | null;
+
+  /**
+   * The fraction of threads to evaluate.
+   */
+  sampling_rate?: number;
+}
+
+export namespace EvaluatorCreateTrajectoryModelParams {
+  /**
+   * A question a decision model answers about each run.
+   */
+  export interface Questions {
+    instructions: string;
+
+    /**
+     * noul: a yes/no question scored 0 to 1. choice: one of the options. score: one of
+     * the levels, scored by position.
+     */
+    type: 'noul' | 'choice' | 'score';
+
+    /**
+     * 2 to 10 level names, lowest first. score only.
+     */
+    levels?: Array<string> | null;
+
+    /**
+     * What a no answer means. noul only; set both yes and no, or neither.
+     */
+    no?: string | null;
+
+    /**
+     * 2 to 255 option names, or names mapped to descriptions. choice only.
+     */
+    options?: Array<string> | { [key: string]: string | null } | null;
+
+    /**
+     * What a yes answer means. noul only; set both yes and no, or neither.
+     */
+    yes?: string | null;
+  }
+}
+
 export interface EvaluatorListV2Params extends ItemsCursorGetPaginationParams {
   /**
    * Rule UUIDs
@@ -641,6 +717,7 @@ export declare namespace Evaluators {
     type RulesItemsCursorGetPagination as RulesItemsCursorGetPagination,
     type EvaluatorListParams as EvaluatorListParams,
     type EvaluatorCreateDecisionModelParams as EvaluatorCreateDecisionModelParams,
+    type EvaluatorCreateTrajectoryModelParams as EvaluatorCreateTrajectoryModelParams,
     type EvaluatorListV2Params as EvaluatorListV2Params,
   };
 }
