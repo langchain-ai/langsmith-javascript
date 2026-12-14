@@ -12,8 +12,9 @@ export class Sql extends APIResource {
    *
    * **Beta:** This endpoint is in active development and may change without notice.
    */
-  query(body: SqlQueryParams, options?: RequestOptions): APIPromise<SqlQueryResponse> {
-    return this._client.post('/v2/sql/query', { body, ...options });
+  query(params: SqlQueryParams, options?: RequestOptions): APIPromise<SqlQueryResponse> {
+    const { schema_only, ...body } = params;
+    return this._client.post('/v2/sql/query', { query: { schema_only }, body, ...options });
   }
 }
 
@@ -74,19 +75,25 @@ export namespace SqlQueryResponse {
 
 export interface SqlQueryParams {
   /**
-   * ProjectIDs are the tracing projects the query can read.
+   * Body param: ProjectIDs are the tracing projects the query can read.
    */
   project_ids: Array<string>;
 
   /**
-   * Query is a single read-only SQL statement in PostgreSQL-style syntax. Queries
-   * over runs need a `start_time` lower bound. Read JSON fields such as metadata
-   * with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON stored as
-   * text, e.g. `(outputs->>'content')->>'status'`. Count conditionally with
-   * `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected but not
-   * used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`.
+   * Body param: Query is a single read-only SQL statement in PostgreSQL-style
+   * syntax. Queries over runs need a `start_time` lower bound. Read JSON fields such
+   * as metadata with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON
+   * stored as text, e.g. `(outputs->>'content')->>'status'`. Count conditionally
+   * with `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected
+   * but not used in conditions; match text in them with `SEARCH(column, 'text')` in
+   * `WHERE`.
    */
   query: string;
+
+  /**
+   * Query param: Return the query's column names and types with zero result rows.
+   */
+  schema_only?: boolean;
 }
 
 export declare namespace Sql {
