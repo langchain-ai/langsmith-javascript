@@ -146,7 +146,7 @@ test("wrap generateText with flex service tier", async () => {
   expect(usageMetadata.output_token_details.flex).toBeGreaterThan(1);
   expect(
     usageMetadata.output_token_details.flex +
-      usageMetadata.output_token_details.flex_reasoning,
+      (usageMetadata.output_token_details.flex_reasoning ?? 0),
   ).toEqual(usageMetadata.output_tokens);
 });
 
@@ -226,7 +226,7 @@ test("wrap streamText with service tier", async () => {
   expect(usageMetadata.output_token_details.flex).toBeGreaterThan(1);
   expect(
     usageMetadata.output_token_details.flex +
-      usageMetadata.output_token_details.flex_reasoning,
+      (usageMetadata.output_token_details.flex_reasoning ?? 0),
   ).toEqual(usageMetadata.output_tokens);
 });
 
