@@ -361,6 +361,8 @@ export interface DataPlane {
 
   created_at?: string;
 
+  custom_domain?: DataPlane.CustomDomain;
+
   firewall?: DataPlane.Firewall;
 
   fleet_oidc?: DataPlane.FleetOidc;
@@ -400,6 +402,45 @@ export interface DataPlane {
 }
 
 export namespace DataPlane {
+  export interface CustomDomain {
+    /**
+     * CertificateSecretID is the Secret Manager secret with the customer's
+     * certificate.
+     */
+    certificate_secret_id?: string;
+
+    /**
+     * DNSRecords are the records to add in the hostname's DNS zone. Each appears once
+     * its value is known, so the list fills in during provisioning. Omitted when the
+     * data plane's live state cannot be read.
+     */
+    dns_records?: Array<CustomDomain.DNSRecord>;
+
+    /**
+     * Hostname is the customer hostname, such as langsmith.example.com.
+     */
+    hostname?: string;
+  }
+
+  export namespace CustomDomain {
+    export interface DNSRecord {
+      /**
+       * Name is the record's fully qualified name.
+       */
+      name?: string;
+
+      /**
+       * Type is the record type: A or CNAME.
+       */
+      type?: 'A' | 'CNAME';
+
+      /**
+       * Value is the IP address of an A record, or the target of a CNAME record.
+       */
+      value?: string;
+    }
+  }
+
   export interface Firewall {
     /**
      * AllowHTTP is whether outbound plain HTTP is allowed in addition to HTTPS.
