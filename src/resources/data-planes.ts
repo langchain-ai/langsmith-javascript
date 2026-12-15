@@ -107,6 +107,12 @@ export interface AwsDataPlaneCreateRequest {
   byovpc?: AwsDataPlaneCreateRequest.Byovpc;
 
   /**
+   * CustomDomain serves the data plane at a customer hostname. It cannot change
+   * after creation.
+   */
+  custom_domain?: AwsDataPlaneCreateRequest.CustomDomain;
+
+  /**
    * CustomerManagedKeys encrypts data plane storage with customer-managed KMS keys.
    */
   customer_managed_keys?: AwsDataPlaneCreateRequest.CustomerManagedKeys;
@@ -228,6 +234,24 @@ export namespace AwsDataPlaneCreateRequest {
      * VPCID is the ID of the existing VPC, for example vpc-0123456789abcdef0.
      */
     vpc_id?: string;
+  }
+
+  /**
+   * CustomDomain serves the data plane at a customer hostname. It cannot change
+   * after creation.
+   */
+  export interface CustomDomain {
+    /**
+     * CertificateARN is an ISSUED ACM certificate for hostname and \*.hostname, in the
+     * data plane region and role_arn account, tagged managed_by=langsmith.
+     */
+    certificate_arn: string;
+
+    /**
+     * Hostname, such as langsmith.example.com. Point it and \*.hostname at the load
+     * balancer. LangSmith creates no public DNS records.
+     */
+    hostname: string;
   }
 
   /**
@@ -828,6 +852,12 @@ export declare namespace DataPlaneCreateParams {
     byovpc?: AwsDataPlaneCreateRequest.Byovpc;
 
     /**
+     * CustomDomain serves the data plane at a customer hostname. It cannot change
+     * after creation.
+     */
+    custom_domain?: AwsDataPlaneCreateRequest.CustomDomain;
+
+    /**
      * CustomerManagedKeys encrypts data plane storage with customer-managed KMS keys.
      */
     customer_managed_keys?: AwsDataPlaneCreateRequest.CustomerManagedKeys;
@@ -949,6 +979,24 @@ export declare namespace DataPlaneCreateParams {
        * VPCID is the ID of the existing VPC, for example vpc-0123456789abcdef0.
        */
       vpc_id?: string;
+    }
+
+    /**
+     * CustomDomain serves the data plane at a customer hostname. It cannot change
+     * after creation.
+     */
+    export interface CustomDomain {
+      /**
+       * CertificateARN is an ISSUED ACM certificate for hostname and \*.hostname, in the
+       * data plane region and role_arn account, tagged managed_by=langsmith.
+       */
+      certificate_arn: string;
+
+      /**
+       * Hostname, such as langsmith.example.com. Point it and \*.hostname at the load
+       * balancer. LangSmith creates no public DNS records.
+       */
+      hostname: string;
     }
 
     /**

@@ -45,6 +45,7 @@ describe('resource dataPlanes', () => {
         public_subnet_ids: ['string'],
         vpc_id: 'vpc_id',
       },
+      custom_domain: { certificate_arn: 'certificate_arn', hostname: 'hostname' },
       customer_managed_keys: {
         key_arn: 'key_arn',
         service_key_arns: { foo: 'string' },
