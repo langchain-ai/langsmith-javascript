@@ -222,7 +222,7 @@ export {
   type SessionRetrieveV2Params,
   type SessionUpdateV2Params,
   type SessionsItemsCursorGetPagination,
-} from './sessions';
+} from './sessions/sessions';
 export { Sql, type SqlQueryResponse, type SqlQueryParams } from './sql';
 export {
   Threads,

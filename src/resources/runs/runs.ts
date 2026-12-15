@@ -1,11 +1,11 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as SessionsAPI from '../sessions';
 import * as ShareAPI from './share';
 import { Share, ShareCreateParams, ShareCreateResponse, ShareDeleteParams } from './share';
 import * as StreamingAPI from './streaming';
 import { Streaming, StreamingQueryV2Params, StreamingQueryV2Response } from './streaming';
+import * as SessionsAPI from '../sessions/sessions';
 import { APIPromise } from '../../core/api-promise';
 import {
   ItemsCursorGetPagination,

@@ -17,7 +17,7 @@ CHANGELOG.md
 /src/resources/online-evaluators.ts
 /src/resources/repos/directories.ts
 /src/resources/runs/runs.ts
-/src/resources/sessions.ts
+/src/resources/sessions/sessions.ts
 /tests/index.test.ts
 /tests/uploads.test.ts
 
