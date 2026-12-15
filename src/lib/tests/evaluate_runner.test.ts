@@ -1076,6 +1076,173 @@ describe("evaluation runner internals", () => {
     ]);
   });
 
+  test.each([false, true])(
+    "evaluate sets end_time once after summary evaluators (update fails: %s)",
+    async (endTimeUpdateFails) => {
+      const experimentId = "00000000-0000-0000-0000-000000000004";
+      const datasetId = "00000000-0000-0000-0000-000000000000";
+      const now = new Date().toISOString();
+      const events: string[] = [];
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const mockClient = {
+        createProject: async () => ({
+          id: experimentId,
+          name: "test-project",
+          reference_dataset_id: datasetId,
+        }),
+        updateProject: async (_id: string, update: { endTime?: string }) => {
+          if (!update.endTime) return {};
+          events.push("endTime");
+          if (endTimeUpdateFails) throw new Error("end_time rejected");
+          return {};
+        },
+        logEvaluationFeedback: async () => [],
+        _selectEvalResults: (results: any) =>
+          "results" in results ? results.results : [results],
+        createFeedback: async () => ({}),
+        awaitPendingTraceBatches: async () => undefined,
+        getDatasetUrl: async () => "http://test.com",
+      } as any;
+
+      try {
+        const results = await evaluate(async () => ({ output: "ok" }), {
+          data: [
+            {
+              id: "00000000-0000-0000-0000-000000000001",
+              inputs: { input: "hello" },
+              outputs: {},
+              dataset_id: datasetId,
+              created_at: now,
+              modified_at: now,
+              runs: [],
+            },
+          ],
+          evaluators: [
+            async () => {
+              events.push("evaluator");
+              return { key: "quality", score: 1 };
+            },
+          ],
+          summaryEvaluators: [
+            async () => {
+              events.push("summary");
+              return { key: "count", score: 1 };
+            },
+          ],
+          client: mockClient,
+        });
+
+        expect(results.summaryResults.results).toEqual([
+          { key: "count", score: 1 },
+        ]);
+        expect(events).toEqual(["evaluator", "summary", "endTime"]);
+        if (endTimeUpdateFails) {
+          expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining("end_time rejected"),
+          );
+        }
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
+  test.each([
+    {
+      name: "a created experiment gets end_time",
+      callerExperiment: false,
+      read: "open",
+      want: ["flush", "readProject", "updateProject"],
+    },
+    {
+      name: "a stored end_time skips the update",
+      callerExperiment: false,
+      read: "closed",
+      want: ["flush", "readProject"],
+    },
+    {
+      name: "a failed read still sets end_time",
+      callerExperiment: false,
+      read: "fails",
+      want: ["flush", "readProject", "updateProject"],
+    },
+    {
+      name: "a caller's experiment is left open",
+      callerExperiment: true,
+      read: "open",
+      want: ["flush"],
+    },
+  ])("evaluate end_time: $name", async ({ callerExperiment, read, want }) => {
+    const experimentId = "00000000-0000-0000-0000-000000000004";
+    const datasetId = "00000000-0000-0000-0000-000000000000";
+    const now = new Date().toISOString();
+    const calls: string[] = [];
+    const endTimes: unknown[] = [];
+    const mockClient = {
+      createProject: async () => ({
+        id: experimentId,
+        name: "test-project",
+        reference_dataset_id: datasetId,
+      }),
+      readProject: async ({ projectId }: { projectId: string }) => {
+        calls.push("readProject");
+        expect(projectId).toBe(experimentId);
+        if (read === "fails") throw new Error("read failed");
+        return {
+          id: experimentId,
+          name: "test-project",
+          end_time: read === "closed" ? now : null,
+        };
+      },
+      updateProject: async (_id: string, update: { endTime?: string }) => {
+        if (!update.endTime) return {};
+        calls.push("updateProject");
+        endTimes.push(update.endTime);
+        return {};
+      },
+      logEvaluationFeedback: async () => [],
+      _selectEvalResults: (results: any) =>
+        "results" in results ? results.results : [results],
+      createFeedback: async () => ({}),
+      awaitPendingTraceBatches: async () => {
+        calls.push("flush");
+      },
+      getDatasetUrl: async () => "http://test.com",
+    } as any;
+    const experiment: TracerSession | undefined = callerExperiment
+      ? ({
+          id: experimentId,
+          name: "callers-experiment",
+          reference_dataset_id: datasetId,
+          tenant_id: "00000000-0000-0000-0000-000000000009",
+          start_time: Date.now(),
+        } as TracerSession)
+      : undefined;
+
+    await evaluate(async () => ({ output: "ok" }), {
+      data: [
+        {
+          id: "00000000-0000-0000-0000-000000000001",
+          inputs: { input: "hello" },
+          outputs: {},
+          dataset_id: datasetId,
+          created_at: now,
+          modified_at: now,
+          runs: [],
+        },
+      ],
+      evaluators: [async () => ({ key: "quality", score: 1 })],
+      client: mockClient,
+      ...(experiment ? { experiment } : {}),
+    } as any);
+
+    expect(calls).toEqual(want);
+    expect(endTimes).toHaveLength(want.includes("updateProject") ? 1 : 0);
+    if (endTimes.length) {
+      expect(Number.isNaN(Date.parse(endTimes[0] as string))).toBe(false);
+    }
+  });
+
   test.each([true, false])(
     "evaluate with disableEvaluatorTracing=%s controls evaluator tracing and feedback links",
     async (disableEvaluatorTracing) => {

@@ -153,6 +153,8 @@ interface _ExperimentManagerArgs {
   resultRows?: AsyncGenerator<_ExperimentResultRowWithIndex>;
   includeAttachments?: boolean;
   disableEvaluatorTracing?: boolean;
+  /** Whether this run created the experiment, rather than the caller passing it in. */
+  createdExperiment?: boolean;
 }
 
 type BaseEvaluateOptions = {
@@ -339,6 +341,9 @@ export class _ExperimentManager {
   _disableEvaluatorTracing?: boolean;
   _uploadRuns: UploadRuns;
   _uploadDecisions: Map<string, boolean>;
+  // Only an experiment this run created is closed by it; one the caller
+  // passed in is left open for them.
+  _createdExperiment: boolean;
 
   get experimentName(): string {
     if (this._experimentName) {
@@ -463,6 +468,7 @@ export class _ExperimentManager {
     this._disableEvaluatorTracing = args.disableEvaluatorTracing;
     this._uploadRuns = args.uploadRuns ?? true;
     this._uploadDecisions = args.uploadDecisions ?? new Map();
+    this._createdExperiment = args.createdExperiment ?? false;
   }
 
   _getExperiment(): TracerSession {
@@ -542,6 +548,7 @@ export class _ExperimentManager {
       const projectMetadata = await this._getExperimentMetadata();
       project = await this._createProject(firstExample, projectMetadata);
       this._experiment = project;
+      this._createdExperiment = true;
     }
     return this._experiment;
   }
@@ -585,6 +592,7 @@ export class _ExperimentManager {
       uploadRuns: this._uploadRuns,
       uploadDecisions: this._uploadDecisions,
       experimentName: this.experimentName,
+      createdExperiment: this._createdExperiment,
     });
   }
 
@@ -627,6 +635,7 @@ export class _ExperimentManager {
       uploadRuns: this._uploadRuns,
       uploadDecisions: this._uploadDecisions,
       experimentName: this.experimentName,
+      createdExperiment: this._createdExperiment,
     });
   }
 
@@ -668,6 +677,7 @@ export class _ExperimentManager {
       uploadRuns: this._uploadRuns,
       uploadDecisions: this._uploadDecisions,
       experimentName: this.experimentName,
+      createdExperiment: this._createdExperiment,
     });
   }
 
@@ -694,6 +704,7 @@ export class _ExperimentManager {
       uploadRuns: this._uploadRuns,
       uploadDecisions: this._uploadDecisions,
       experimentName: this.experimentName,
+      createdExperiment: this._createdExperiment,
     });
   }
 
@@ -1075,6 +1086,37 @@ export class _ExperimentManager {
       metadata: projectMetadata,
     });
   }
+
+  /**
+   * Mark the experiment complete. The server treats end_time going from unset
+   * to set as experiment completion, so this only closes an experiment this
+   * run created, and skips one whose stored end_time is already set. An
+   * experiment the caller passed in is left open for them to close. It is
+   * best-effort: a failure is logged instead of thrown over evaluation results
+   * the caller already has.
+   */
+  async _setEndTime(): Promise<void> {
+    if (this._uploadRuns === false || !this._createdExperiment) return;
+    const experiment = this._experiment;
+    if (!experiment || experiment.end_time != null) return;
+    try {
+      const stored = await this.client.readProject({
+        projectId: experiment.id,
+      });
+      if (stored.end_time != null) return;
+    } catch {
+      // The read only skips a redundant update, so set end_time anyway.
+    }
+    try {
+      await this.client.updateProject(experiment.id, {
+        endTime: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.warn(
+        `Failed to set end_time on experiment ${experiment.name}: ${error}`,
+      );
+    }
+  }
 }
 
 /**
@@ -1236,6 +1278,9 @@ async function _evaluate(
   const results = new ExperimentResults(manager);
   await results.processData(manager);
   if (uploadRuns !== false) await client.awaitPendingTraceBatches();
+  // Close the experiment only once predictions, evaluators, and summary
+  // evaluators have finished, and only when this call predicted into it.
+  if (_isCallable(target)) await manager._setEndTime();
   return results;
 }
 
