@@ -203,17 +203,22 @@ export interface CommitCreateParams {
   owner: string;
 
   /**
-   * Body param
+   * Body param: Manifest is the serialized prompt object (LangChain JSON) to store
+   * as the new commit. A manifest identical to the latest commit is rejected
+   * with 409.
    */
   manifest: unknown;
 
   /**
-   * Body param
+   * Body param: Description is an optional human-readable note stored with the
+   * commit.
    */
   description?: string;
 
   /**
-   * Body param
+   * Body param: ParentCommit is the hash (8 to 64 characters) of the repository's
+   * latest commit. Omit it only for the first commit; any other value is rejected
+   * with 409.
    */
   parent_commit?: string;
 
@@ -236,7 +241,8 @@ export interface CommitRetrieveParams {
   repo: string;
 
   /**
-   * Query param
+   * Query param: GetExamples includes the example runs linked to the commit;
+   * requires authentication
    */
   get_examples?: boolean;
 
@@ -251,7 +257,8 @@ export interface CommitRetrieveParams {
   include_model?: boolean;
 
   /**
-   * Query param
+   * Query param: IsView counts this read as a view instead of a download in the
+   * commit's statistics
    */
   is_view?: boolean;
 }
