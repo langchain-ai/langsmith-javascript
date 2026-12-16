@@ -142,6 +142,8 @@ export interface Evaluator {
 
   dataset_name?: string | null;
 
+  disabled_reason?: string | null;
+
   /**
    * spend_limit if set; otherwise the organization's default evaluator spend limit,
    * once the rule has made its first evaluator call.
@@ -336,6 +338,14 @@ export interface Rule {
   dataset_id?: string;
 
   dataset_name?: string;
+
+  /**
+   * DisabledReason says why LangSmith turned the rule off. "invalid_filter" means
+   * the rule's filter uses syntax that is no longer supported; update the filter and
+   * enable the rule again. Absent when the rule is enabled or was turned off by a
+   * user.
+   */
+  disabled_reason?: string;
 
   effective_spend_limit?: Rule.EffectiveSpendLimit;
 
