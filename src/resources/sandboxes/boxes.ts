@@ -332,7 +332,8 @@ export interface BoxCreateParams {
    * stop (idle timeout or explicit stop) so the next start resumes from where it
    * left off. Default false discards memory and keeps only the filesystem, so the
    * next start is a cold boot. Restarts triggered by infrastructure maintenance
-   * always preserve memory regardless of this setting.
+   * always preserve memory regardless of this setting. Saved memory is deleted 7
+   * days after the stop; a later start cold-boots.
    */
   preserve_memory_on_stop?: boolean;
 
@@ -344,6 +345,9 @@ export interface BoxCreateParams {
    * nil → if-present: resume from memory when the snapshot has it, else cold-boot
    * (default). true → always: resume from memory; rejected if the snapshot has none.
    * false → never: always cold-boot.
+   *
+   * A snapshot's memory is deleted 7 days after capture and then counts as none: the
+   * default cold-boots, and true is rejected.
    *
    * Applies to this request only.
    */
@@ -586,7 +590,9 @@ export interface BoxCreateSnapshotParams {
    * IncludeMemory, when true, captures a full VM memory snapshot alongside the
    * filesystem clone. Only honored when the sandbox is running AND Checkpoint is
    * omitted (i.e. a fresh in-VM checkpoint is requested). Defaults to false to keep
-   * snapshots small unless memory restore is explicitly desired.
+   * snapshots small unless memory restore is explicitly desired. The memory is
+   * deleted 7 days after capture; after that, sandboxes created from the snapshot
+   * cold-boot from its filesystem.
    */
   include_memory?: boolean;
 

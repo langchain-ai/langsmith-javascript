@@ -966,23 +966,23 @@ try {
 
 ### CreateSandboxOptions
 
-| Property                  | Description                                                                                                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snapshotName?`           | Optional snapshot name to boot from. Mutually exclusive with the positional `snapshotId`.                                                                                  |
-| `architecture?`           | CPU architecture to run on, `"amd64"` or `"arm64"`; a non-system snapshot must be built for it. Defaults to the snapshot's (or the deployment's default)                   |
-| `name?`                   | Custom sandbox name                                                                                                                                                        |
-| `timeout?`                | Wait timeout in seconds                                                                                                                                                    |
-| `waitForReady?`           | Wait for the sandbox to be ready before returning (default: `true`)                                                                                                        |
-| `idleTtlSeconds?`         | Idle timeout in seconds (multiple of 60; `0` disables idle stop). When omitted, the server applies a default of `600` seconds (10 minutes).                                |
-| `deleteAfterStopSeconds?` | Seconds after the sandbox enters `stopped` before deletion (multiple of 60; `0` disables stop-anchored deletion). When omitted, the server applies its configured default. |
-| `preserveMemoryOnStop?`   | Suspend memory on a voluntary stop so the next start resumes running processes (requires a persistent sandbox; server default off)                                         |
-| `restoreMemory?`          | For this create only: `true` always resumes from the snapshot's memory, `false` always cold-boots; omit to resume when the snapshot has memory                             |
-| `vCpus?`                  | Number of vCPUs                                                                                                                                                            |
-| `memBytes?`               | Memory allocation in bytes                                                                                                                                                 |
-| `fsCapacityBytes?`        | Root filesystem capacity in bytes                                                                                                                                          |
-| `labels?`                 | Key/value metadata stored with the sandbox; inherits the snapshot's labels unless overridden                                                                               |
-| `mountConfig?`            | High-level mount config from `mountConfig({ mounts, auth })`; sent as `mount_config` and expanded by the backend at runtime                                                |
-| `proxyConfig?`            | Per-sandbox proxy configuration (access control, rules, callbacks)                                                                                                         |
+| Property                  | Description                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshotName?`           | Optional snapshot name to boot from. Mutually exclusive with the positional `snapshotId`.                                                                                                       |
+| `architecture?`           | CPU architecture to run on, `"amd64"` or `"arm64"`; a non-system snapshot must be built for it. Defaults to the snapshot's (or the deployment's default)                                        |
+| `name?`                   | Custom sandbox name                                                                                                                                                                             |
+| `timeout?`                | Wait timeout in seconds                                                                                                                                                                         |
+| `waitForReady?`           | Wait for the sandbox to be ready before returning (default: `true`)                                                                                                                             |
+| `idleTtlSeconds?`         | Idle timeout in seconds (multiple of 60; `0` disables idle stop). When omitted, the server applies a default of `600` seconds (10 minutes).                                                     |
+| `deleteAfterStopSeconds?` | Seconds after the sandbox enters `stopped` before deletion (multiple of 60; `0` disables stop-anchored deletion). When omitted, the server applies its configured default.                      |
+| `preserveMemoryOnStop?`   | Suspend memory on a voluntary stop so the next start resumes running processes (requires a persistent sandbox; server default off). Saved memory is deleted 7 days after the stop               |
+| `restoreMemory?`          | For this create only: `true` always resumes from the snapshot's memory, `false` always cold-boots; omit to resume when the snapshot has memory. Snapshot memory is deleted 7 days after capture |
+| `vCpus?`                  | Number of vCPUs                                                                                                                                                                                 |
+| `memBytes?`               | Memory allocation in bytes                                                                                                                                                                      |
+| `fsCapacityBytes?`        | Root filesystem capacity in bytes                                                                                                                                                               |
+| `labels?`                 | Key/value metadata stored with the sandbox; inherits the snapshot's labels unless overridden                                                                                                    |
+| `mountConfig?`            | High-level mount config from `mountConfig({ mounts, auth })`; sent as `mount_config` and expanded by the backend at runtime                                                                     |
+| `proxyConfig?`            | Per-sandbox proxy configuration (access control, rules, callbacks)                                                                                                                              |
 
 ### ListSnapshotsOptions
 

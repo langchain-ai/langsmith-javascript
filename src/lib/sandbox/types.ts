@@ -783,14 +783,16 @@ export interface CreateSandboxOptions {
    * If true, a voluntary stop (idle timeout or `stopSandbox()`) suspends the
    * sandbox's memory, so the next start resumes running processes instead of
    * cold-booting. Requires a persistent sandbox. Omit to use the server
-   * default (off).
+   * default (off). Saved memory is deleted 7 days after the stop; a later
+   * start cold-boots.
    */
   preserveMemoryOnStop?: boolean;
   /**
    * How to handle memory captured in the snapshot, for this create only.
    * `true` always resumes from it (rejected if the snapshot has none), `false`
    * always cold-boots. Omit to resume when the snapshot has memory and
-   * cold-boot otherwise.
+   * cold-boot otherwise. A snapshot's memory is deleted 7 days after capture
+   * and then counts as none.
    */
   restoreMemory?: boolean;
   /**
