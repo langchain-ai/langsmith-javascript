@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.15.0](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.6...v0.15.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **annotation-queues:** items.list returns ItemsBidirectionalCursorGetPagination instead of ItemsCursorGetPagination in Python, TypeScript and Go
+* **runs:** cursor-paginate GET /v2/traces/{trace_id}/runs [closes LSO-5055]
+
+### Features
+
+* **annotation-queues:** expose previous_cursor on items.list pages ([fb6b70d](https://github.com/langchain-ai/langsmith-javascript/commit/fb6b70d395f84d47c0fde841fdb7de53fcc12780))
+* **annotation-queues:** items.list returns ItemsBidirectionalCursorGetPagination instead of ItemsCursorGetPagination in Python, TypeScript and Go ([fb6b70d](https://github.com/langchain-ai/langsmith-javascript/commit/fb6b70d395f84d47c0fde841fdb7de53fcc12780))
+* **annotation-queues:** let backward item lists start from the end ([7610b42](https://github.com/langchain-ai/langsmith-javascript/commit/7610b421c62b16960b2c4b8c17d7f33becb0c1bd))
+* **byoc:** accept a custom hostname for Azure data planes ([e7803bd](https://github.com/langchain-ai/langsmith-javascript/commit/e7803bd9752404a7337f232b4b9066566ca5fa10))
+* **byoc:** serve GCP data planes at a customer hostname ([88fccbb](https://github.com/langchain-ai/langsmith-javascript/commit/88fccbb78611764916293c2736f0d501e1ccbe4e))
+* **byoc:** set an AWS custom domain on data plane creation ([53be072](https://github.com/langchain-ai/langsmith-javascript/commit/53be0726f5d4464e47de0868108888eac3a4f0b6))
+* **byoc:** show GCP custom domain DNS records in the API and UI ([edce852](https://github.com/langchain-ai/langsmith-javascript/commit/edce852b536fed02b7c696bc102e830515e25dc7))
+* **charts:** record and show dashboard creators ([6d0aa3c](https://github.com/langchain-ai/langsmith-javascript/commit/6d0aa3c053041254a297d43b4f255ce57cf10cea))
+* **cli:** expose organization model prices in the SDKs, CLI and MCP catalog ([f232063](https://github.com/langchain-ai/langsmith-javascript/commit/f232063129b252e81f2cafeef925d7956406df09))
+* **cli:** expose project end users in the SDKs, CLI and MCP catalog ([654d3bd](https://github.com/langchain-ai/langsmith-javascript/commit/654d3bd389cc8e6e015f7956b24d692d56213cf5))
+* **cli:** expose prompt repos and commits in the CLI and MCP catalog ([73a9e91](https://github.com/langchain-ai/langsmith-javascript/commit/73a9e91f65a6423a2fe4667ee88873992887adc7))
+* **cli:** expose user groups in the SDKs, CLI and MCP catalog ([dff805a](https://github.com/langchain-ai/langsmith-javascript/commit/dff805ae750b3bde1e57b6202d5fe728d50279f3))
+* **data-planes:** let BYOC customers set the sandbox host pool size on AWS ([6f86bda](https://github.com/langchain-ai/langsmith-javascript/commit/6f86bda03310e19f2eb35ba80e0b31812cdda03f))
+* **evaluators:** create raven-1 trajectory model evaluators in one API call ([0f60995](https://github.com/langchain-ai/langsmith-javascript/commit/0f60995e3b0bb0cf274187bb9b419ece17bf031b))
+* **fleet:** publish agent and thread operations and generate them in the SDKs ([5885d3f](https://github.com/langchain-ai/langsmith-javascript/commit/5885d3f8336fbc4a1fe8dc6133bcd55f07748102))
+* record which rule added each annotation queue item ([b9d6a95](https://github.com/langchain-ai/langsmith-javascript/commit/b9d6a95813ee5c448e2833eff489f61d9721de4f))
+* Report experiment webhook support and set SDK end_time ([31dad70](https://github.com/langchain-ai/langsmith-javascript/commit/31dad70428bcce9f605ed6c7557cbce854a2847b))
+* **run-rules:** turn off rules whose saved filter SmithDB rejects [closes LSO-5316] ([82996d0](https://github.com/langchain-ai/langsmith-javascript/commit/82996d0e8497c77296f9fe71d4593aaf5c7f10be))
+* **runs:** cursor-paginate GET /v2/traces/{trace_id}/runs [closes LSO-5055] ([34296da](https://github.com/langchain-ai/langsmith-javascript/commit/34296da493c45140b8e923db60f601895a0e6eca))
+* **sandboxes:** configurable refresh interval for bucket mounts ([ad03a26](https://github.com/langchain-ai/langsmith-javascript/commit/ad03a26a8969bd434a06126b9a25a44580aa5b03))
+* **sandboxes:** support regional endpoints for GCS mounts ([fc8b396](https://github.com/langchain-ai/langsmith-javascript/commit/fc8b3962a59cbeb3a53f7e268ec0a9b31224b1e4))
+* **sessions:** add Go v2 project delete routes ([8ecae95](https://github.com/langchain-ai/langsmith-javascript/commit/8ecae9518f1c022148774d6b604004b982992589))
+* **smithdb:** support PostgreSQL extended queries in the gateway ([8e2c2b9](https://github.com/langchain-ai/langsmith-javascript/commit/8e2c2b9f1c6d50e8490452595720541814b9a200))
+
+
+### Bug Fixes
+
+* **js-sdk:** send feedback configuration in createFeedback ([c6bc568](https://github.com/langchain-ai/langsmith-javascript/commit/c6bc5682f789bd7d8003c95f20e7ae291b2fc4e1))
+* **js-sdk:** validate scores against explicit feedback configs ([5cea609](https://github.com/langchain-ai/langsmith-javascript/commit/5cea609605e9395a8aa6ff8f36152098b77e7444))
+
+
+### Documentation
+
+* **sql:** describe the SQL dialect for query_sql and sql query ([7db7c94](https://github.com/langchain-ai/langsmith-javascript/commit/7db7c94cd48bb0c061ec5cd4aded956b5c3dec54))
+
+
+### Build System
+
+* **deps-dev:** bump @types/jest from 29.5.11 to 30.0.0 in /sdks/javascript ([e043700](https://github.com/langchain-ai/langsmith-javascript/commit/e043700456662d4fa157691fff07c00af51e55b4))
+* **deps-dev:** bump @types/node from 25.9.8 to 26.6.11 in /sdks/javascript ([8dee3b6](https://github.com/langchain-ai/langsmith-javascript/commit/8dee3b61db516b22fb26c0e366a6523065752e16))
+* **deps-dev:** bump the minor-and-patch group across 1 directory with 18 updates ([60a3ad3](https://github.com/langchain-ai/langsmith-javascript/commit/60a3ad36bac215160c1297fc4dfce271a46812c9))
+* **deps-dev:** bump TypeScript from 5.8.3 to 6.0.3 in /sdks/javascript ([26f0a0f](https://github.com/langchain-ai/langsmith-javascript/commit/26f0a0f5f68d994fd9337f8efd9ee09814eeb087))
+* **deps-dev:** update JavaScript SDK minor and patch dependencies ([3d562f5](https://github.com/langchain-ai/langsmith-javascript/commit/3d562f5d38caef1dd6899ca07dec80236da736ea))
+
 ## [0.14.6](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.5...v0.14.6) (2026-12-08)
 
 
