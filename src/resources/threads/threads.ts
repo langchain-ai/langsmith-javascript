@@ -185,6 +185,12 @@ export interface Thread {
   first_trace_id?: string;
 
   /**
+   * `last_end_time` is the latest recorded trace end time in the thread (RFC3339
+   * date-time).
+   */
+  last_end_time?: string;
+
+  /**
    * `last_error` is a short error summary from the most recent failing trace in the
    * thread. Absent when there is no error in the window.
    */
