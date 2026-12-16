@@ -43,14 +43,54 @@ Methods:
 
 # Fleet
 
+## Orgs
+
+Types:
+
+- <code><a href="./src/resources/fleet/orgs/orgs.ts">OrgListResponse</a></code>
+
+Methods:
+
+- <code title="get /v1/fleet/orgs">client.fleet.orgs.<a href="./src/resources/fleet/orgs/orgs.ts">list</a>({ ...params }) -> OrgListResponsesItemsCursorGetPagination</code>
+
+### Tenants
+
+Types:
+
+- <code><a href="./src/resources/fleet/orgs/tenants.ts">TenantListResponse</a></code>
+
+Methods:
+
+- <code title="get /v1/fleet/orgs/{org_id}/tenants">client.fleet.orgs.tenants.<a href="./src/resources/fleet/orgs/tenants.ts">list</a>(orgID, { ...params }) -> TenantListResponsesItemsCursorGetPagination</code>
+
+## Agents
+
+Types:
+
+- <code><a href="./src/resources/fleet/agents.ts">AgentRetrieveResponse</a></code>
+- <code><a href="./src/resources/fleet/agents.ts">AgentListResponse</a></code>
+
+Methods:
+
+- <code title="get /v1/fleet/agents/{agent_id}">client.fleet.agents.<a href="./src/resources/fleet/agents.ts">retrieve</a>(agentID, { ...params }) -> AgentRetrieveResponse</code>
+- <code title="get /v1/fleet/agents">client.fleet.agents.<a href="./src/resources/fleet/agents.ts">list</a>({ ...params }) -> AgentListResponsesItemsCursorGetPagination</code>
+
 ## Threads
 
 Types:
 
+- <code><a href="./src/resources/fleet/threads.ts">ThreadCreateResponse</a></code>
+- <code><a href="./src/resources/fleet/threads.ts">ThreadRetrieveResponse</a></code>
+- <code><a href="./src/resources/fleet/threads.ts">ThreadUpdateResponse</a></code>
+- <code><a href="./src/resources/fleet/threads.ts">ThreadListResponse</a></code>
 - <code><a href="./src/resources/fleet/threads.ts">ThreadActivateSandboxResponse</a></code>
 
 Methods:
 
+- <code title="post /v1/fleet/threads">client.fleet.threads.<a href="./src/resources/fleet/threads.ts">create</a>({ ...params }) -> ThreadCreateResponse</code>
+- <code title="get /v1/fleet/threads/{thread_id}">client.fleet.threads.<a href="./src/resources/fleet/threads.ts">retrieve</a>(threadID, { ...params }) -> ThreadRetrieveResponse</code>
+- <code title="patch /v1/fleet/threads/{thread_id}">client.fleet.threads.<a href="./src/resources/fleet/threads.ts">update</a>(threadID, { ...params }) -> ThreadUpdateResponse</code>
+- <code title="get /v1/fleet/threads">client.fleet.threads.<a href="./src/resources/fleet/threads.ts">list</a>({ ...params }) -> ThreadListResponsesItemsCursorGetPagination</code>
 - <code title="post /v1/fleet/threads/{thread_id}/sandbox-activation">client.fleet.threads.<a href="./src/resources/fleet/threads.ts">activateSandbox</a>(threadID) -> ThreadActivateSandboxResponse</code>
 
 # Sessions
