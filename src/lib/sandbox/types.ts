@@ -6,6 +6,7 @@
 
 import type { ProxyConfig } from "../../resources/sandboxes/sandboxes.js";
 import type { AccessDelegation } from "./access_delegation.js";
+import type { Client } from "../client.js";
 
 /**
  * Result of executing a command in a sandbox.
@@ -307,9 +308,21 @@ export interface SandboxClientConfig {
   apiEndpoint?: string;
   /**
    * API key for authentication.
-   * If not provided, uses LANGSMITH_API_KEY environment variable.
+   * If not provided, uses LANGSMITH_API_KEY environment variable, then the
+   * credentials of `client`.
    */
   apiKey?: string;
+  /**
+   * The LangSmith `Client` to work through. If not provided, one is
+   * constructed from `apiKey` and the endpoint, or from the environment and
+   * the `langsmith auth login` profile as `new Client()` does. Requests are
+   * sent with its fetch implementation. Without `apiKey` and without auth in
+   * `headers`, it also supplies the endpoint, the workspace and the
+   * credentials, read for every request and connect; with a passed client
+   * `LANGSMITH_API_KEY` is left to that client. Its credentials are only sent
+   * to its own LangSmith deployment and that deployment's sandboxes.
+   */
+  client?: Client;
   /**
    * Default HTTP timeout in milliseconds.
    */

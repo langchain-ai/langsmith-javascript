@@ -82,7 +82,7 @@ import { __version__ } from "./index.js";
 import { Langsmith as OpenAPILangsmith } from "../client.js";
 import { OnlineEvaluators as Evaluators } from "../resources/online-evaluators.js";
 import { Runs as OpenAPIRuns } from "../resources/runs.js";
-import { Sandboxes } from "../resources/sandboxes/sandboxes.js";
+import { Sandboxes } from "./sandbox/client.js";
 import { Datasets } from "../resources/datasets/datasets.js";
 import { AnnotationQueues } from "../resources/annotation-queues/annotation-queues.js";
 import { Agents } from "../resources/agents.js";
@@ -1210,6 +1210,8 @@ export class Client implements LangSmithTracingClientInterface {
 
   private _openAPIClient?: OpenAPILangsmith;
 
+  private _sandboxes?: Sandboxes;
+
   private _openAPIClientSignature?: string;
 
   private settings: Promise<LangSmithSettings> | null;
@@ -1916,6 +1918,67 @@ export class Client implements LangSmithTracingClientInterface {
   }
 
   /**
+   * What `sandboxes` works through: this client's endpoint, its fetch
+   * implementation, its current auth and workspace headers, and its
+   * generated API client.
+   *
+   * `fetch` sends a request as given. `authHeaders` is called for every
+   * request and connect, and renews an expiring profile token first.
+   * @internal
+   */
+  _sandboxAccess(): {
+    apiUrl: string;
+    fetch: typeof fetch;
+    authHeaders: (
+      signal?: AbortSignal | null,
+    ) => Promise<Record<string, string>>;
+    api: () => OpenAPILangsmith;
+  } {
+    const fetchImplementation = () =>
+      this.fetchImplementation || _getFetchImplementation(this.debug);
+    return {
+      apiUrl: this.apiUrl,
+      api: () => this.openAPIClient,
+      fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
+        fetchImplementation()(input, init)) as typeof fetch,
+      authHeaders: async (signal) => {
+        const headers: Record<string, string> = {};
+        if (this.apiKey !== undefined) {
+          headers["X-Api-Key"] = `${this.apiKey}`;
+        } else {
+          const header = await this.profileAuth?.getAuthHeader(
+            fetchImplementation(),
+            signal,
+          );
+          if (header) headers[header.name] = header.value;
+        }
+        // Credentials the caller put in `headers` or `fetchOptions.headers`
+        // authenticate this client's other requests, so they do here too. The
+        // ones this client sets itself are already dropped from them.
+        let workspaceId = this.workspaceId;
+        const sent = new Set(Object.keys(headers).map((n) => n.toLowerCase()));
+        for (const [name, value] of Object.entries(this._callerHeaders)) {
+          const lower = name.toLowerCase();
+          if (!value) continue;
+          if (
+            (lower === "authorization" || lower === "x-api-key") &&
+            !sent.has(lower)
+          ) {
+            headers[name] = value;
+            sent.add(lower);
+          } else if (lower === "x-tenant-id") {
+            workspaceId ??= value;
+          }
+        }
+        if (workspaceId && Object.keys(headers).length > 0) {
+          headers["X-Tenant-Id"] = workspaceId;
+        }
+        return headers;
+      },
+    };
+  }
+
+  /**
    * The generated OpenAPI client, rebuilt whenever its auth or headers change.
    *
    * The generated client captures `defaultHeaders` and `apiKey` when it is
@@ -1976,10 +2039,25 @@ export class Client implements LangSmithTracingClientInterface {
     return this.openAPIClient.runs;
   }
 
-  /** Access the v2 sandboxes resource (registries, snapshots, boxes). */
+  /**
+   * Sandboxes of this deployment: create and run them, snapshots, registries.
+   *
+   * The entry point for sandbox work. It offers the methods of
+   * `langsmith/sandbox` (`createSandbox()`, `createSnapshot()`, ...) and the
+   * generated sandbox API resources (`boxes`, `snapshots`, `volumes`,
+   * `registries`, ...), all with this client's endpoint, workspace and
+   * credentials.
+   *
+   * @example
+   * ```typescript
+   * const sandbox = await client.sandboxes.createSandbox();
+   * const result = await sandbox.run("python --version");
+   * ```
+   */
   public get sandboxes(): Sandboxes {
     this._checkStainlessVersion("0.16.0");
-    return this.openAPIClient.sandboxes;
+    this._sandboxes ??= new Sandboxes({ client: this });
+    return this._sandboxes;
   }
 
   /** Access the v2 datasets resource (experimentRuns, etc.). */

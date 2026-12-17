@@ -3,7 +3,7 @@
  */
 
 import type { AccessDelegation } from "./access_delegation.js";
-import type { SandboxClient } from "./client.js";
+import type { Sandboxes } from "./client.js";
 import type {
   CaptureSnapshotOptions,
   DownloadURL,
@@ -132,10 +132,10 @@ export class Sandbox {
   /** CPU architecture the sandbox runs on, or undefined when unknown. */
   readonly architecture?: SandboxArchitecture;
 
-  private _client: SandboxClient;
+  private _client: Sandboxes;
 
   /** @internal */
-  constructor(data: SandboxData, client: SandboxClient) {
+  constructor(data: SandboxData, client: Sandboxes) {
     this.name = data.name;
     this.dataplane_url = data.dataplane_url;
     this.status = data.status;
@@ -328,6 +328,14 @@ export class Sandbox {
     const deadline = connectDeadline();
     // eslint-disable-next-line no-constant-condition
     while (true) {
+      // Read for each handshake: the wrapped client's credentials may have been renewed since the last.
+      const wsHeaders = {
+        ...(await this._client._clientAuthHeaders?.(
+          dataplaneUrl,
+          clientHeaders,
+        )),
+        ...clientHeaders,
+      };
       const [stream, control] = await runWsStream(
         dataplaneUrl,
         this._client.getApiKey(),
@@ -345,9 +353,7 @@ export class Sandbox {
           runConfig,
           closeStdin,
           openTimeout: openTimeoutFor(deadline),
-          ...(Object.keys(clientHeaders).length > 0
-            ? { headers: clientHeaders }
-            : {}),
+          ...(Object.keys(wsHeaders).length > 0 ? { headers: wsHeaders } : {}),
         },
       );
 
@@ -472,7 +478,14 @@ export class Sandbox {
     } = options;
     const dataplaneUrl = this.requireDataplaneUrl();
 
-    const clientHeaders = this._client.getDefaultHeaders();
+    const defaultHeaders = this._client.getDefaultHeaders();
+    const clientHeaders = {
+      ...(await this._client._clientAuthHeaders?.(
+        dataplaneUrl,
+        defaultHeaders,
+      )),
+      ...defaultHeaders,
+    };
     const [stream, control] = await reconnectWsStream(
       dataplaneUrl,
       this._client.getApiKey(),

@@ -58,3 +58,18 @@ already end in `/v1`:
 
 When adding a new platform endpoint, follow the same pattern instead of inlining
 `/v1/platform/...`.
+
+### Sandboxes
+
+Sandbox functionality goes on the main client's `sandboxes` surface:
+`new Client().sandboxes` (`Sandboxes` in `src/lib/sandbox/client.ts`). Add new
+methods there.
+
+`SandboxClient` is a deprecated shim over that surface. It exists so old code
+keeps working and gets no new features: do not add methods, options or behaviour
+to it, and do not use it in new code, docs or examples.
+
+Sandbox code does not build its own auth or HTTP client. The endpoint,
+workspace, credentials and fetch implementation come from the wrapped main
+client, read for every request and connect (`src/lib/sandbox/auth.ts`,
+`Client._sandboxAccess()`); the sandbox retry policy sits on top of that fetch.

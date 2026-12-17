@@ -4,19 +4,23 @@
  * This module provides sandboxed code execution capabilities through the
  * LangSmith Sandbox API.
  *
+ * Sandboxes are reached through the main LangSmith client:
+ * `new Client().sandboxes`. `SandboxClient` is deprecated and gets no new
+ * features.
+ *
  * @example
  * ```typescript
- * import { SandboxClient } from "langsmith/sandbox";
+ * import { Client } from "langsmith";
  *
- * // Uses LANGSMITH_ENDPOINT and LANGSMITH_API_KEY from environment
- * const client = new SandboxClient();
+ * // Uses the environment or the `langsmith auth login` profile
+ * const { sandboxes } = new Client();
  *
- * const snapshot = await client.createSnapshot(
+ * const snapshot = await sandboxes.createSnapshot(
  *   "python",
  *   "python:3.12-slim",
  *   1_073_741_824
  * );
- * const sandbox = await client.createSandbox(snapshot.id);
+ * const sandbox = await sandboxes.createSandbox(snapshot.id);
  * try {
  *   const result = await sandbox.run("python --version");
  *   console.log(result.stdout);
@@ -29,7 +33,7 @@
  */
 
 // Main classes
-export { SandboxClient } from "./client.js";
+export { Sandboxes, SandboxClient } from "./client.js";
 export { Sandbox } from "./sandbox.js";
 export { CommandHandle } from "./command_handle.js";
 export {

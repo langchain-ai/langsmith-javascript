@@ -10,10 +10,11 @@ import {
   type ServiceAccess,
 } from "./service_url.js";
 import { getLangSmithEnvironmentVariable } from "../utils/env.js";
-import { _getFetchImplementation } from "../singletons/fetch.js";
 import { AsyncCaller } from "../utils/async_caller.js";
 import { Langsmith as OpenAPILangsmith } from "../../client.js";
 import { Registries } from "../../resources/sandboxes/registries.js";
+import { Sandboxes as GeneratedSandboxes } from "../../resources/sandboxes/sandboxes.js";
+import { warnOnce } from "../utils/warn.js";
 import type {
   CaptureSnapshotOptions,
   CreateDockerfileSnapshotOptions,
@@ -32,6 +33,8 @@ import type {
   WaitForSnapshotOptions,
 } from "./types.js";
 import { Sandbox } from "./sandbox.js";
+import { apiRoot, resolveClient, type ClientSandboxAuth } from "./auth.js";
+import type { Client } from "../client.js";
 import {
   LangSmithResourceCreationError,
   LangSmithResourceNameConflictError,
@@ -343,34 +346,49 @@ function makeDockerfileBuildCommand(args: {
 }
 
 /**
- * Client for interacting with the Sandbox Server API.
+ * The wrapped client's generated API client, as it is at each use: the main
+ * client replaces it when its key or headers change.
+ */
+function currentGeneratedClient(client: Client): OpenAPILangsmith {
+  return new Proxy({} as OpenAPILangsmith, {
+    get(_target, property) {
+      const api = client._sandboxAccess().api();
+      const value = Reflect.get(api, property, api);
+      return typeof value === "function" ? value.bind(api) : value;
+    },
+  });
+}
+
+/**
+ * Sandboxes, snapshots and registries of a LangSmith deployment:
+ * `new Client().sandboxes`.
  *
- * This client provides a simple interface for managing sandboxes and snapshots.
+ * Works through a main LangSmith `Client`: its endpoint, workspace,
+ * credentials and fetch implementation. It is the generated sandboxes
+ * resource of that client (`boxes`, `snapshots`, `volumes`, ...) with the
+ * methods here added.
  *
  * @example
  * ```typescript
- * import { SandboxClient } from "langsmith/sandbox";
+ * import { Client } from "langsmith";
  *
- * // Uses LANGSMITH_ENDPOINT and LANGSMITH_API_KEY from environment
- * const client = new SandboxClient();
- *
- * // Or with explicit configuration
- * const client = new SandboxClient({
- *   apiEndpoint: "https://api.smith.langchain.com/v2/sandboxes",
- *   apiKey: "your-api-key",
- * });
+ * // Uses the environment or the `langsmith auth login` profile
+ * const client = new Client();
  *
  * // Create a sandbox with the default runtime
- * const sandbox = await client.createSandbox();
+ * const sandbox = await client.sandboxes.createSandbox();
  * try {
  *   const result = await sandbox.run("python --version");
  *   console.log(result.stdout);
  * } finally {
  *   await sandbox.delete();
  * }
+ *
+ * // For a different retry count or default headers
+ * const sandboxes = new Sandboxes({ client, maxRetries: 5 });
  * ```
  */
-export class SandboxClient {
+export class Sandboxes extends GeneratedSandboxes {
   private _baseUrl: string;
   private _apiKey?: string;
   private _defaultHeaders: Record<string, string>;
@@ -378,15 +396,36 @@ export class SandboxClient {
   private _caller: AsyncCaller;
   private _registriesClient?: OpenAPILangsmith;
   private _sandboxIds = new Map<string, string>();
+  private _clientAuth?: ClientSandboxAuth;
+  private _lsClient: Client;
 
   constructor(config: SandboxClientConfig = {}) {
-    this._baseUrl = (config.apiEndpoint ?? getDefaultApiEndpoint()).replace(
-      /\/$/,
-      "",
-    );
-    this._apiKey = config.apiKey ?? getDefaultApiKey();
-    this._defaultHeaders = { ...(config.headers ?? {}) };
-    this._fetchImpl = _getFetchImplementation();
+    // A passed client brings its own credentials; the environment is read for one constructed here.
+    const apiKey =
+      config.apiKey ?? (config.client ? undefined : getDefaultApiKey());
+    const defaultHeaders = { ...(config.headers ?? {}) };
+    const resolved = resolveClient({
+      apiEndpoint: config.apiEndpoint,
+      apiKey,
+      headers: defaultHeaders,
+      client: config.client,
+      defaultEndpoint: getDefaultApiEndpoint,
+    });
+    // The generated resource this extends is the wrapped client's own.
+    super(currentGeneratedClient(resolved.client));
+    this._apiKey = apiKey;
+    this._defaultHeaders = defaultHeaders;
+    this._baseUrl = resolved.baseUrl;
+    this._lsClient = resolved.client;
+    this._clientAuth = resolved.clientAuth;
+    // Requests go out on the wrapped client's fetch, under this client's retry policy.
+    this._fetchImpl = this._lsClient._sandboxAccess().fetch;
+    // The generated class declares `registries` as a field, so the override is defined on the instance.
+    Object.defineProperty(this, "registries", {
+      get: () => this._registries(),
+      enumerable: true,
+      configurable: true,
+    });
     this._caller = new AsyncCaller({
       maxRetries: config.maxRetries ?? 3,
       maxConcurrency: config.maxConcurrency ?? Infinity,
@@ -394,10 +433,7 @@ export class SandboxClient {
   }
 
   private _apiRoot(): string {
-    const suffix = "/v2/sandboxes";
-    return this._baseUrl.endsWith(suffix)
-      ? getOpenAPIBaseUrl(this._baseUrl.slice(0, -suffix.length))
-      : this._baseUrl;
+    return apiRoot(this._baseUrl);
   }
 
   /**
@@ -422,7 +458,10 @@ export class SandboxClient {
    * );
    * ```
    */
-  get registries(): Registries {
+  declare registries: Registries;
+
+  /** Registries with this object's own key, endpoint and default headers, built on first use. */
+  private _registries(): Registries {
     if (!this._registriesClient) {
       const defaultHeaders: Record<string, string | null> = {
         ...this._defaultHeaders,
@@ -430,11 +469,31 @@ export class SandboxClient {
       if (this._apiKey === undefined) {
         defaultHeaders["X-API-Key"] = null;
       }
+      const clientAuth = this._apiKey ? undefined : this._clientAuth;
+      const fetchImpl = this._fetchImpl;
       this._registriesClient = new OpenAPILangsmith({
         apiKey: this._apiKey,
         baseURL: this._apiRoot(),
         defaultHeaders,
-        fetch: this._fetchImpl,
+        fetch: clientAuth
+          ? async (input, init) => {
+              // Read per request: a profile's token expires in minutes.
+              const headers = new Headers(init?.headers);
+              const url =
+                typeof input === "string" || input instanceof URL
+                  ? String(input)
+                  : input.url;
+              const auth = await clientAuth.headersFor(
+                url,
+                headers,
+                init?.signal,
+              );
+              for (const [name, value] of Object.entries(auth)) {
+                headers.set(name, value);
+              }
+              return fetchImpl(input, { ...init, headers });
+            }
+          : fetchImpl,
       });
     }
     return this._registriesClient.sandboxes.registries;
@@ -458,12 +517,39 @@ export class SandboxClient {
         headers.set(name, value);
       }
     }
-    return this._caller.call(() =>
-      this._fetchImpl(url, {
-        ...init,
-        headers,
-      }),
-    );
+    const clientAuth = this._apiKey ? undefined : this._clientAuth;
+    if (!clientAuth) {
+      return this._caller.call(() =>
+        this._fetchImpl(url, {
+          ...init,
+          headers,
+        }),
+      );
+    }
+    return this._caller.call(async () => {
+      // Read for each attempt: a profile's token expires in minutes.
+      const attemptHeaders = new Headers(headers);
+      const auth = await clientAuth.headersFor(url, headers, init.signal);
+      for (const [name, value] of Object.entries(auth)) {
+        attemptHeaders.set(name, value);
+      }
+      return this._fetchImpl(url, { ...init, headers: attemptHeaders });
+    });
+  }
+
+  /**
+   * The wrapped client's current auth headers for a WebSocket handshake to
+   * `url`. Empty when this client has an API key, the wrapped client does not
+   * sign its requests, or `existing` already authenticates the handshake.
+   * Read for each handshake, retries included.
+   * @internal
+   */
+  async _clientAuthHeaders(
+    url: string,
+    existing?: Record<string, string>,
+  ): Promise<Record<string, string>> {
+    if (this._apiKey || !this._clientAuth) return {};
+    return this._clientAuth.headersFor(url, existing);
   }
 
   /**
@@ -493,6 +579,8 @@ export class SandboxClient {
   private _sandboxFromData(data: SandboxData): Sandbox {
     if (data.id) this._sandboxIds.set(data.name, data.id);
     addSandboxMetadata(data.id);
+    // `data` is a control plane response: its data plane may receive the profile's credentials.
+    this._clientAuth?.trustDataplaneUrl(data.dataplane_url);
     return new Sandbox(data, this);
   }
 
@@ -838,9 +926,10 @@ export class SandboxClient {
     }
 
     const data = await response.json();
-    return ((data.sandboxes ?? []) as SandboxData[]).map(
-      (s) => new Sandbox(s, this),
-    );
+    return ((data.sandboxes ?? []) as SandboxData[]).map((s) => {
+      this._clientAuth?.trustDataplaneUrl(s.dataplane_url);
+      return new Sandbox(s, this);
+    });
   }
 
   /**
@@ -1503,9 +1592,12 @@ export class SandboxClient {
    * @returns A string representation of the SandboxClient.
    */
   public toString(): string {
-    return `[LangSmithSandboxClient apiEndpoint=${JSON.stringify(
-      this._baseUrl,
-    )}]`;
+    return `[${this._label} apiEndpoint=${JSON.stringify(this._baseUrl)}]`;
+  }
+
+  /** Name shown by `toString()`. */
+  protected get _label(): string {
+    return "LangSmithSandboxes";
   }
 
   /**
@@ -1517,5 +1609,44 @@ export class SandboxClient {
    */
   public [Symbol.for("nodejs.util.inspect.custom")](): string {
     return this.toString();
+  }
+}
+
+/**
+ * Deprecated client for the sandbox API. Use `new Client().sandboxes`.
+ *
+ * `SandboxClient` is `new Client().sandboxes` with a constructor of its own,
+ * kept so existing code keeps working: every option and method behaves as
+ * before. It gets no new features and warns once per process.
+ *
+ * @deprecated Use `client.sandboxes` on the main LangSmith `Client`.
+ *
+ * @example
+ * ```typescript
+ * // Before
+ * import { SandboxClient } from "langsmith/sandbox";
+ * const sandbox = await new SandboxClient().createSandbox();
+ *
+ * // After
+ * import { Client } from "langsmith";
+ * const sandbox = await new Client().sandboxes.createSandbox();
+ * ```
+ */
+export class SandboxClient extends Sandboxes {
+  constructor(config: SandboxClientConfig = {}) {
+    warnOnce(
+      "SandboxClient is deprecated and will be removed in a future major release. " +
+        "Use client.sandboxes on the main LangSmith Client instead: it has the same " +
+        "methods and works through the main client.",
+      {
+        type: "DeprecationWarning",
+        code: "LANGSMITH_DEPRECATED_SANDBOX_CLIENT",
+      },
+    );
+    super(config);
+  }
+
+  protected get _label(): string {
+    return "LangSmithSandboxClient";
   }
 }

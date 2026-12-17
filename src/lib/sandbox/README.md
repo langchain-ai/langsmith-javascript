@@ -8,13 +8,13 @@ By default, sandboxes are created with the server's standard runtime. You only
 need a snapshot when you want to boot from a reusable custom filesystem image.
 
 ```typescript
-import { SandboxClient } from "langsmith/sandbox";
+import { Client } from "langsmith";
 
 // Client uses LANGSMITH_ENDPOINT and LANGSMITH_API_KEY from environment
-const client = new SandboxClient();
+const { sandboxes } = new Client();
 
 // Create a sandbox with the default runtime and run code
-const sandbox = await client.createSandbox();
+const sandbox = await sandboxes.createSandbox();
 try {
   const result = await sandbox.run("python -c 'print(2 + 2)'");
   console.log(result.stdout); // "4\n"
@@ -24,11 +24,11 @@ try {
 }
 
 // Or reuse an existing sandbox by name
-const existingSb = await client.getSandbox("your-sandbox");
+const existingSb = await sandboxes.getSandbox("your-sandbox");
 const res = await existingSb.run("python -c 'print(2 + 2)'");
 ```
 
-If you have a reusable snapshot ID, pass it to `client.createSandbox(snapshotId)`.
+If you have a reusable snapshot ID, pass it to `sandboxes.createSandbox(snapshotId)`.
 
 ## Tracing
 
@@ -45,22 +45,58 @@ resolve a name. Listing sandboxes does not annotate the active run.
 
 ## Configuration
 
-The client automatically uses LangSmith environment variables:
+Sandboxes are reached through the main LangSmith client, `new Client().sandboxes`.
+They use that client's endpoint, workspace and credentials: the LangSmith
+environment variables, or the `langsmith auth login` profile when no API key is
+set.
 
 ```typescript
-import { SandboxClient } from "langsmith/sandbox";
+import { Client } from "langsmith";
+import { Sandboxes } from "langsmith/sandbox";
 
-// Uses LANGSMITH_ENDPOINT and LANGSMITH_API_KEY
-const client = new SandboxClient();
+// Uses LANGSMITH_ENDPOINT and LANGSMITH_API_KEY, or the signed-in profile
+const { sandboxes } = new Client();
 
-// Or configure explicitly
-const client = new SandboxClient({
-  apiEndpoint: "https://api.smith.langchain.com/v2/sandboxes",
+// Or configure the client explicitly
+const client = new Client({
+  apiUrl: "https://api.smith.langchain.com",
   apiKey: "your-api-key",
+});
+
+// A different retry count, concurrency or default headers for sandbox requests
+const tuned = new Sandboxes({
+  client,
   maxRetries: 3, // Retries for transient failures (default: 3)
   maxConcurrency: 10, // Max concurrent requests (default: Infinity)
 });
 ```
+
+The generated sandbox API resources are on the same object: `sandboxes.boxes`,
+`sandboxes.snapshots`, `sandboxes.volumes`, `sandboxes.registries`.
+
+### Migrating from `SandboxClient`
+
+`SandboxClient` is deprecated. It keeps working, warns once per process, and
+gets no new features. `client.sandboxes` has the same methods, so only the
+construction changes:
+
+```typescript
+// Before
+import { SandboxClient } from "langsmith/sandbox";
+const legacy = new SandboxClient();
+const sandbox = await legacy.createSandbox();
+
+// After
+import { Client } from "langsmith";
+const { sandboxes } = new Client();
+const sandbox = await sandboxes.createSandbox();
+```
+
+| Before                                                               | After                                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `new SandboxClient()`                                                | `new Client().sandboxes`                                                       |
+| `new SandboxClient({ apiKey, apiEndpoint: ".../api/v2/sandboxes" })` | `new Client({ apiKey, apiUrl: "..." }).sandboxes`                              |
+| `new SandboxClient({ maxRetries, maxConcurrency, headers })`         | `new Sandboxes({ client: new Client(), maxRetries, maxConcurrency, headers })` |
 
 ## AWS Auth Proxy
 
@@ -73,14 +109,10 @@ Store AWS credentials as LangSmith workspace secrets using names that make sense
 for your workspace. Then reference those secret names in the proxy config:
 
 ```typescript
-import {
-  SandboxClient,
-  awsAuth,
-  proxyConfig,
-  workspaceSecret,
-} from "langsmith/sandbox";
+import { Client } from "langsmith";
+import { awsAuth, proxyConfig, workspaceSecret } from "langsmith/sandbox";
 
-const client = new SandboxClient();
+const { sandboxes } = new Client();
 const authConfig = proxyConfig({
   rules: [
     awsAuth({
@@ -90,7 +122,7 @@ const authConfig = proxyConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "aws-sandbox",
   proxyConfig: authConfig,
 });
@@ -145,14 +177,10 @@ Store the service account JSON as a LangSmith workspace secret, then reference
 that secret name in the proxy config:
 
 ```typescript
-import {
-  SandboxClient,
-  gcpAuth,
-  proxyConfig,
-  workspaceSecret,
-} from "langsmith/sandbox";
+import { Client } from "langsmith";
+import { gcpAuth, proxyConfig, workspaceSecret } from "langsmith/sandbox";
 
-const client = new SandboxClient();
+const { sandboxes } = new Client();
 const authConfig = proxyConfig({
   rules: [
     gcpAuth({
@@ -162,7 +190,7 @@ const authConfig = proxyConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "gcp-sandbox",
   proxyConfig: authConfig,
 });
@@ -219,7 +247,7 @@ const mountCfg = mountConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "s3-mount-sandbox",
   mountConfig: mountCfg,
 });
@@ -264,7 +292,7 @@ const mountCfg = mountConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "gcs-mount-sandbox",
   mountConfig: mountCfg,
 });
@@ -300,7 +328,7 @@ const mountCfg = mountConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "git-mount-sandbox",
   mountConfig: mountCfg,
 });
@@ -340,7 +368,7 @@ const mountCfg = mountConfig({
   ],
 });
 
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   name: "context-hub-mount-sandbox",
   mountConfig: mountCfg,
 });
@@ -403,7 +431,7 @@ const mountCfg = mountConfig({
 ## Running Commands
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Run a command
   const result = await sandbox.run("echo 'Hello, World!'");
@@ -523,7 +551,7 @@ period. During this window you can still reconnect to retrieve output. After the
 TTL expires, the session is cleaned up and `reconnect()` will throw an error.
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   const handle = await sandbox.run("make build", { wait: false });
   const commandId = handle.commandId;
@@ -550,7 +578,7 @@ Set to `-1` for no idle timeout (the command runs indefinitely until explicitly
 killed or it exits on its own).
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Start a long-running command with a 30-minute idle timeout
   const handle = await sandbox.run("python server.py", {
@@ -579,7 +607,7 @@ reconnected to later. Set `killOnDisconnect: true` to kill the command
 immediately when the last client disconnects:
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Command is killed as soon as the client disconnects
   const handle = await sandbox.run("python server.py", {
@@ -602,7 +630,7 @@ try {
 All lifecycle options can be combined:
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Long-running task: 30-min idle timeout, 1-hour session TTL
   const handle = await sandbox.run("python train.py", {
@@ -630,7 +658,7 @@ Set `pty: true` to allocate a pseudo-terminal for the command. This is useful
 for interactive programs and commands that detect terminal capabilities:
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Run an interactive Python REPL with PTY
   const handle = await sandbox.run("python", { pty: true, wait: false });
@@ -666,7 +694,7 @@ try {
 Read and write files in the sandbox:
 
 ```typescript
-const sandbox = await client.createSandbox(snapshot.id);
+const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Write a file (string content)
   await sandbox.write("/app/script.py", "print('Hello from file!')");
@@ -761,7 +789,7 @@ a Docker image or capture the state of a running sandbox.
 
 ```typescript
 // Build a snapshot from a public Docker image
-const snapshot = await client.createSnapshot(
+const snapshot = await sandboxes.createSnapshot(
   "python",
   "python:3.12-slim",
   1_073_741_824, // 1 GiB
@@ -769,7 +797,7 @@ const snapshot = await client.createSnapshot(
 
 // Create a private registry once, then reference it by id. Store the password
 // in a secret, not in source.
-const registry = await client.sandboxes.registries.create({
+const registry = await sandboxes.registries.create({
   name: "internal",
   url: "registry.example.com",
   username: "robot",
@@ -777,7 +805,7 @@ const registry = await client.sandboxes.registries.create({
 });
 
 // Build from a private registry
-const privateSnapshot = await client.createSnapshot(
+const privateSnapshot = await sandboxes.createSnapshot(
   "internal-python",
   "registry.example.com/internal/python:3.12",
   2_147_483_648,
@@ -787,22 +815,22 @@ const privateSnapshot = await client.createSnapshot(
 // Capture the state of a running sandbox for later reuse. Persistent paths
 // (`/usr/local`, `/root`, `/opt`, the home directory, etc.) are preserved;
 // `/tmp` is a tmpfs and is NOT part of the capture.
-const running = await client.createSandbox(snapshot.id);
+const running = await sandboxes.createSandbox(snapshot.id);
 await running.run("pip install --quiet requests", { timeout: 180 });
 await running.write("/opt/prepared.txt", "preloaded");
 
 // Either form works; the instance method just forwards to the client.
 const captured = await running.captureSnapshot("with-data", { timeout: 300 });
-// const captured = await client.captureSnapshot(running.name, "with-data");
+// const captured = await sandboxes.captureSnapshot(running.name, "with-data");
 
 console.log(captured.id, captured.source_sandbox_id);
 
 // Boot a new sandbox from the captured snapshot
-const resumed = await client.createSandbox(captured.id);
+const resumed = await sandboxes.createSandbox(captured.id);
 
 // Or resolve by snapshot name instead of ID. This is optional; omitting both
 // snapshotId and snapshotName uses the default runtime.
-const byName = await client.createSandbox({
+const byName = await sandboxes.createSandbox({
   snapshotName: "with-data",
 });
 
@@ -811,14 +839,14 @@ const byName = await client.createSandbox({
 // default page size of 50, so calling it once will not necessarily return
 // every snapshot. `limit` must be between 1 and 500 and `offset` must be
 // >= 0.
-const firstPage = await client.listSnapshots();
-const firstPython = await client.listSnapshots({
+const firstPage = await sandboxes.listSnapshots();
+const firstPython = await sandboxes.listSnapshots({
   nameContains: "python",
   limit: 100,
   offset: 0,
 });
-const loaded = await client.getSnapshot(snapshot.id);
-await client.deleteSnapshot(snapshot.id);
+const loaded = await sandboxes.getSnapshot(snapshot.id);
+await sandboxes.deleteSnapshot(snapshot.id);
 ```
 
 > **Note:** `captureSnapshot` preserves only the persistent filesystem. Running
@@ -831,7 +859,7 @@ await client.deleteSnapshot(snapshot.id);
 server-side defaults are used — prefer that unless you have a specific need.
 
 ```typescript
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   fsCapacityBytes: 5_368_709_120, // 5 GiB
 });
 ```
@@ -841,7 +869,7 @@ const sandbox = await client.createSandbox({
 4–12 GiB. Requests outside that range are rejected.
 
 ```typescript
-const sandbox = await client.createSandbox({
+const sandbox = await sandboxes.createSandbox({
   vCpus: 2,
   memBytes: 8_589_934_592, // 8 GiB
 });
@@ -853,15 +881,15 @@ Get a sandbox that's already running:
 
 ```typescript
 // Create a sandbox (requires explicit cleanup)
-const sb = await client.createSandbox(snapshot.id);
+const sb = await sandboxes.createSandbox(snapshot.id);
 console.log(sb.name); // e.g., "sandbox-abc123"
 
 // Later, get the same sandbox
-const existingSb = await client.getSandbox("sandbox-abc123");
+const existingSb = await sandboxes.getSandbox("sandbox-abc123");
 const result = await existingSb.run("echo 'Still running!'");
 
 // Clean up when done
-await client.deleteSandbox("sandbox-abc123");
+await sandboxes.deleteSandbox("sandbox-abc123");
 ```
 
 ## Error Handling
@@ -869,8 +897,8 @@ await client.deleteSandbox("sandbox-abc123");
 The module provides typed exceptions for specific error handling:
 
 ```typescript
+import { Client } from "langsmith";
 import {
-  SandboxClient,
   LangSmithSandboxError, // Base exception for all sandbox errors
   LangSmithResourceNotFoundError, // Resource doesn't exist (check resourceType)
   LangSmithResourceTimeoutError, // Operation timed out (check resourceType)
@@ -881,11 +909,11 @@ import {
   LangSmithValidationError, // Invalid input
 } from "langsmith/sandbox";
 
-const client = new SandboxClient();
+const { sandboxes } = new Client();
 
 try {
   // This will fail if the snapshot doesn't exist
-  const sandbox = await client.createSandbox("nonexistent");
+  const sandbox = await sandboxes.createSandbox("nonexistent");
   await sandbox.delete();
 } catch (e) {
   if (e instanceof LangSmithResourceNotFoundError) {
@@ -901,7 +929,7 @@ try {
 
 ## API Reference
 
-### SandboxClient
+### `client.sandboxes`
 
 | Method                                                             | Description                                                                                                              |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
