@@ -302,6 +302,7 @@ Methods:
 
 - <code title="get /api/v1/runs/rules">client.evaluators.<a href="./src/resources/evaluators.ts">list</a>({ ...params }) -> EvaluatorListResponse</code>
 - <code title="post /api/v1/runs/rules/decision-models">client.evaluators.<a href="./src/resources/evaluators.ts">createDecisionModel</a>({ ...params }) -> Evaluator</code>
+- <code title="post /api/v1/runs/rules">client.evaluators.<a href="./src/resources/evaluators.ts">createRule</a>({ ...params }) -> Evaluator</code>
 - <code title="post /api/v1/runs/rules/trajectory-models">client.evaluators.<a href="./src/resources/evaluators.ts">createTrajectoryModel</a>({ ...params }) -> Evaluator</code>
 - <code title="get /api/v2/runs/rules">client.evaluators.<a href="./src/resources/evaluators.ts">listV2</a>({ ...params }) -> RulesItemsCursorGetPagination</code>
 

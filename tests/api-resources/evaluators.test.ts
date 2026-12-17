@@ -90,6 +90,89 @@ describe('resource evaluators', () => {
   });
 
   // Mock server tests are disabled
+  test.skip('createRule: only required params', async () => {
+    const responsePromise = client.evaluators.createRule({ display_name: 'display_name', sampling_rate: 0 });
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('createRule: required and optional params', async () => {
+    const response = await client.evaluators.createRule({
+      display_name: 'display_name',
+      sampling_rate: 0,
+      add_to_annotation_queue_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      add_to_dataset_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      add_to_dataset_prefer_correction: true,
+      alerts: [
+        {
+          routing_key: 'routing_key',
+          severity: 'critical',
+          summary: 'summary',
+          type: 'pagerduty',
+        },
+      ],
+      backfill_from: '2019-12-27T18:11:19.117Z',
+      code_evaluators: [
+        {
+          code: 'code',
+          advanced_features_enabled: true,
+          code_evaluator_input: 'thread',
+          language: 'python',
+          require_attachments: true,
+        },
+      ],
+      create_alignment_queue: true,
+      dataset_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      evaluator_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      evaluator_version: 0,
+      evaluators: [
+        {
+          structured: {
+            hub_ref: 'hub_ref',
+            model: { foo: 'bar' },
+            playground_settings_id: 'playground_settings_id',
+            prompt: [[{}, {}]],
+            schema: { foo: 'bar' },
+            template_format: 'template_format',
+            variable_mapping: { foo: 'string' },
+          },
+        },
+      ],
+      extend_annotation_queue_trace_retention: true,
+      extend_dataset_trace_retention: true,
+      extend_evaluator_trace_retention: true,
+      extend_only: true,
+      extend_webhook_trace_retention: true,
+      filter: 'filter',
+      group_by: 'thread_id',
+      include_extended_stats: true,
+      is_enabled: true,
+      is_tracing_disabled: true,
+      num_few_shot_examples: 0,
+      session_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      spend_limit: { limit_usd: 1, window: 'weekly' },
+      thread_filter: 'thread_filter',
+      trace_filter: 'trace_filter',
+      tracer_session_issue_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+      transient: true,
+      tree_filter: 'tree_filter',
+      use_corrections_dataset: true,
+      webhooks: [
+        {
+          url: 'url',
+          headers: { foo: 'string' },
+        },
+      ],
+    });
+  });
+
+  // Mock server tests are disabled
   test.skip('createTrajectoryModel: only required params', async () => {
     const responsePromise = client.evaluators.createTrajectoryModel({
       display_name: 'display_name',

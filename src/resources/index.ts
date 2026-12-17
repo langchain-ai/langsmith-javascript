@@ -80,6 +80,7 @@ export {
   type EvaluatorListResponse,
   type EvaluatorListParams,
   type EvaluatorCreateDecisionModelParams,
+  type EvaluatorCreateRuleParams,
   type EvaluatorCreateTrajectoryModelParams,
   type EvaluatorListV2Params,
   type RulesItemsCursorGetPagination,

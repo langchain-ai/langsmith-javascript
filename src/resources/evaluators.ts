@@ -37,6 +37,17 @@ export class Evaluators extends APIResource {
   }
 
   /**
+   * Create a run rule (automation) on a tracing project or dataset.
+   *
+   * The rule picks runs by filter and sampling rate, then evaluates them, adds them
+   * to an annotation queue or dataset, or sends them to webhooks. Set exactly one of
+   * session_id and dataset_id. Requires the rules:create permission.
+   */
+  createRule(body: EvaluatorCreateRuleParams, options?: RequestOptions): APIPromise<Evaluator> {
+    return this._client.post('/api/v1/runs/rules', { body, ...options });
+  }
+
+  /**
    * Create a raven-1 trajectory model evaluator from its questions, and attach it to
    * a project to evaluate each thread's trajectory once the thread goes idle. Each
    * question's key becomes a feedback key. Requires an organization admin to turn on
@@ -610,6 +621,214 @@ export namespace EvaluatorCreateDecisionModelParams {
   }
 }
 
+export interface EvaluatorCreateRuleParams {
+  /**
+   * Name of the rule.
+   */
+  display_name: string;
+
+  /**
+   * Fraction of matching runs the rule processes, from 0 to 1. 1 processes every
+   * matching run; 0 processes none.
+   */
+  sampling_rate: number;
+
+  /**
+   * ID of an annotation queue to add matching runs to.
+   */
+  add_to_annotation_queue_id?: string | null;
+
+  /**
+   * ID of a dataset to add matching runs to as examples.
+   */
+  add_to_dataset_id?: string | null;
+
+  /**
+   * Whether examples added to add_to_dataset_id use a run's corrected output when it
+   * has one. Needs add_to_dataset_id.
+   */
+  add_to_dataset_prefer_correction?: boolean;
+
+  /**
+   * No longer supported. A non-empty list is rejected.
+   */
+  alerts?: Array<EvaluatorPagerdutyAlert> | null;
+
+  /**
+   * Start time (RFC 3339) of a one-time backfill over runs that already exist. Unset
+   * processes only runs that arrive after the rule is created. A backfill starts
+   * only when the rule is created.
+   */
+  backfill_from?: string | null;
+
+  /**
+   * An inline code evaluator for the rule, as a list of one item with code and
+   * language (python or javascript).
+   */
+  code_evaluators?: Array<CodeEvaluatorTopLevel> | null;
+
+  /**
+   * Whether to create an annotation queue for aligning the evaluator with human
+   * judgments. Needs an LLM evaluator.
+   */
+  create_alignment_queue?: boolean;
+
+  /**
+   * ID of the dataset whose experiment runs the rule processes. Set exactly one of
+   * session_id and dataset_id.
+   */
+  dataset_id?: string | null;
+
+  /**
+   * ID of an existing evaluator to attach to the rule, instead of an inline
+   * evaluator.
+   */
+  evaluator_id?: string | null;
+
+  /**
+   * Version of the evaluator format. Ignored on create, where the server picks the
+   * version; on update, unset keeps the stored version.
+   */
+  evaluator_version?: number | null;
+
+  /**
+   * An inline LLM-as-judge evaluator for the rule, as a list of one item with a
+   * structured key (prompt, model, schema, variable_mapping). A rule has at most one
+   * evaluator across evaluators, code_evaluators and evaluator_id.
+   */
+  evaluators?: Array<EvaluatorTopLevel> | null;
+
+  /**
+   * Whether traces the rule adds to an annotation queue upgrade to extended
+   * retention. Unset means true, or false on a transient rule.
+   */
+  extend_annotation_queue_trace_retention?: boolean | null;
+
+  /**
+   * Whether traces the rule adds to a dataset upgrade to extended retention. Unset
+   * means false.
+   */
+  extend_dataset_trace_retention?: boolean | null;
+
+  /**
+   * Whether traces the evaluator scores upgrade to extended retention. Needs an
+   * evaluator; not allowed on dataset rules. On a project rule with an evaluator,
+   * omitting it turns it on.
+   */
+  extend_evaluator_trace_retention?: boolean;
+
+  /**
+   * Whether the rule upgrades matching traces to extended retention. With no
+   * evaluator or other action set, that is all it does.
+   */
+  extend_only?: boolean;
+
+  /**
+   * Whether traces the rule sends to a webhook upgrade to extended retention. Unset
+   * means false.
+   */
+  extend_webhook_trace_retention?: boolean | null;
+
+  /**
+   * Run filter in the LangSmith filter query language, for example eq(is_root,
+   * true). Only runs that match are processed. Empty matches every run.
+   */
+  filter?: string | null;
+
+  /**
+   * Process whole threads (thread_id) or agent trajectories (trajectory_id) instead
+   * of each run. Unset processes each run. Ignored on dataset rules.
+   */
+  group_by?: 'thread_id' | 'trajectory_id' | null;
+
+  /**
+   * Whether to give the evaluator and webhooks per-type token and cost details for
+   * each run. Not for thread or trajectory rules.
+   */
+  include_extended_stats?: boolean;
+
+  /**
+   * Whether the rule processes new runs. A disabled rule does nothing.
+   */
+  is_enabled?: boolean;
+
+  /**
+   * Whether to skip tracing the evaluator's own runs. Set to false to record each
+   * evaluation as a trace.
+   */
+  is_tracing_disabled?: boolean;
+
+  /**
+   * How many examples from the corrections dataset to include in the evaluator
+   * prompt. Used with use_corrections_dataset.
+   */
+  num_few_shot_examples?: number | null;
+
+  /**
+   * ID of the tracing project whose runs the rule processes. Set exactly one of
+   * session_id and dataset_id.
+   */
+  session_id?: string | null;
+
+  /**
+   * Model spend cap for the rule's evaluator, with limit_usd and window (weekly).
+   */
+  spend_limit?: EvaluatorCreateRuleParams.SpendLimit | null;
+
+  /**
+   * Filter applied to threads. Only for rules with group_by set to thread_id or
+   * trajectory_id.
+   */
+  thread_filter?: string | null;
+
+  /**
+   * Filter applied to the root run of each run's trace. Only runs whose trace root
+   * matches are processed.
+   */
+  trace_filter?: string | null;
+
+  /**
+   * ID of an issue in the project that this rule's evaluator was created for.
+   * Records the evaluator on the issue. Needs session_id.
+   */
+  tracer_session_issue_id?: string | null;
+
+  /**
+   * Whether the rule is a one-off backfill, deleted once it has processed the runs
+   * up to its creation time.
+   */
+  transient?: boolean;
+
+  /**
+   * Filter applied to the other runs in each run's trace. Only runs whose trace
+   * contains a matching run are processed.
+   */
+  tree_filter?: string | null;
+
+  /**
+   * Whether to store human corrections of the evaluator's feedback in a corrections
+   * dataset and use them as few-shot examples. Needs an LLM evaluator with a single
+   * feedback key.
+   */
+  use_corrections_dataset?: boolean;
+
+  /**
+   * Webhooks to POST matching runs to, each with a url and optional headers.
+   */
+  webhooks?: Array<EvaluatorWebhook> | null;
+}
+
+export namespace EvaluatorCreateRuleParams {
+  /**
+   * Model spend cap for the rule's evaluator, with limit_usd and window (weekly).
+   */
+  export interface SpendLimit {
+    limit_usd: number | string;
+
+    window: 'weekly';
+  }
+}
+
 export interface EvaluatorCreateTrajectoryModelParams {
   /**
    * The evaluator's name.
@@ -727,6 +946,7 @@ export declare namespace Evaluators {
     type RulesItemsCursorGetPagination as RulesItemsCursorGetPagination,
     type EvaluatorListParams as EvaluatorListParams,
     type EvaluatorCreateDecisionModelParams as EvaluatorCreateDecisionModelParams,
+    type EvaluatorCreateRuleParams as EvaluatorCreateRuleParams,
     type EvaluatorCreateTrajectoryModelParams as EvaluatorCreateTrajectoryModelParams,
     type EvaluatorListV2Params as EvaluatorListV2Params,
   };
