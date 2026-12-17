@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.0...v0.16.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **sdk:** keep Node module imports out of the JS browser bundle ([2f0748b](https://github.com/langchain-ai/langsmith-javascript/commit/2f0748b1891733e29909a65b2f8cda7027a9f4d6))
+
 ## [0.16.0](https://github.com/langchain-ai/langsmith-javascript/compare/v0.15.0...v0.16.0) (2026-12-17)
 
 
