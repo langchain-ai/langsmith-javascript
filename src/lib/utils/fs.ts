@@ -26,6 +26,14 @@ export function homeDirectory(): string {
 
 export const path = nodePath;
 
+/**
+ * Node's `fs/promises` and `path`, for code that only runs on Node (building a
+ * Docker context for a sandbox snapshot). The browser build swaps in stubs
+ * that throw, so a bundler for another platform never sees a `node:` import.
+ */
+export const nodeFsPromisesModule = nodeFsPromises;
+export const nodePathModule = nodePath;
+
 // ---------------------------------------------------------------------------
 // Async operations (used by trace dump fallback)
 // ---------------------------------------------------------------------------

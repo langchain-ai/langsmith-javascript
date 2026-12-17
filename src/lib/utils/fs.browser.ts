@@ -20,6 +20,21 @@ export const path = {
   dirname: (p: string) => p.split("/").slice(0, -1).join("/"),
 };
 
+function nodeOnly<T extends object>(moduleName: string): T {
+  return new Proxy({} as T, {
+    get(_target, property) {
+      throw new Error(
+        `${moduleName}.${String(property)} needs Node.js: it is not available in this environment.`,
+      );
+    },
+  });
+}
+
+/** Stubs that throw: see `fs.ts`. The imports are types only. */
+export const nodeFsPromisesModule =
+  nodeOnly<typeof import("node:fs/promises")>("node:fs/promises");
+export const nodePathModule = nodeOnly<typeof import("node:path")>("node:path");
+
 // ---------------------------------------------------------------------------
 // Async operations – no-op in browser
 // ---------------------------------------------------------------------------

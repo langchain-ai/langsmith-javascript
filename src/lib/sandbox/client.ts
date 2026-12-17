@@ -15,6 +15,7 @@ import { Langsmith as OpenAPILangsmith } from "../../client.js";
 import { Registries } from "../../resources/sandboxes/registries.js";
 import { Sandboxes as GeneratedSandboxes } from "../../resources/sandboxes/sandboxes.js";
 import { warnOnce } from "../utils/warn.js";
+import { nodeFsPromisesModule, nodePathModule } from "../utils/fs.js";
 import type {
   CaptureSnapshotOptions,
   CreateDockerfileSnapshotOptions,
@@ -176,8 +177,10 @@ function makeTarHeader(args: {
 }
 
 async function makeDockerContextTar(contextPath: string): Promise<Uint8Array> {
-  const fs = await import("node:fs/promises");
-  const path = await import("node:path");
+  // Not imported here: the main entry point loads this file, and a bundler
+  // for the browser fails on any import of a Node module it can see.
+  const fs = nodeFsPromisesModule;
+  const path = nodePathModule;
   const contextRoot = path.resolve(contextPath);
   const chunks: Buffer[] = [];
 
@@ -249,8 +252,10 @@ async function resolveDockerfileContext(
   dockerfile: string,
   context: string,
 ): Promise<{ contextPath: string; dockerfileRel: string }> {
-  const fs = await import("node:fs/promises");
-  const path = await import("node:path");
+  // Not imported here: the main entry point loads this file, and a bundler
+  // for the browser fails on any import of a Node module it can see.
+  const fs = nodeFsPromisesModule;
+  const path = nodePathModule;
   const contextPath = path.resolve(context);
   const dockerfilePath = path.resolve(contextPath, dockerfile);
   const contextStat = await fs.stat(contextPath);
