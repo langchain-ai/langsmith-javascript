@@ -312,6 +312,13 @@ export interface OnlineEvaluatorRunRule {
 
   dataset_name?: string;
 
+  /**
+   * The feedback key a scalar-returning code evaluator records under for this thread
+   * rule (the rule's display name). Set only when the evaluator declares no feedback
+   * keys.
+   */
+  feedback_key_fallback?: string;
+
   group_by?: string;
 
   num_few_shot_examples?: number;
