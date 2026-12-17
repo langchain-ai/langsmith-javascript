@@ -7,6 +7,7 @@ import {
   TracerSession,
 } from "../schemas.js";
 import { LangSmithConflictError } from "../utils/error.js";
+import { jest } from "@jest/globals";
 import {
   FunctionMessage,
   HumanMessage,
@@ -1239,24 +1240,22 @@ test("test listing projects by metadata", async () => {
   await client.deleteProject({ projectName: projectName });
 });
 
-// This test requires OPENAI_API_KEY to be set and valid
 test("Test pull prompt include model", async () => {
-  // eslint-disable-next-line no-process-env
-  const openaiKey = process.env.OPENAI_API_KEY;
-  if (!openaiKey || openaiKey.trim() === "" || openaiKey === "placeholder") {
-    console.log("⚠️  Test skipped: OPENAI_API_KEY not set or invalid");
-    return;
-  }
-
+  const openaiKey = "test-key";
   // No global prompt cache: its refresh timer would keep polling the deleted
   // prompt after this file finishes, and jest fails the run on late logs.
   const client = new Client({
     callerOptions: { maxRetries: 6 },
     disablePromptCache: true,
   });
+  const invoke = jest
+    .spyOn(ChatOpenAI.prototype, "invoke")
+    .mockImplementation(async () => {
+      throw new Error("Prompt deserialization must not invoke the model");
+    });
   let promptName: string | undefined;
   try {
-    const model = new ChatOpenAI({});
+    const model = new ChatOpenAI({ apiKey: openaiKey });
     const promptTemplate = PromptTemplate.fromTemplate(
       "Tell me a joke about {topic}",
     );
@@ -1274,18 +1273,11 @@ test("Test pull prompt include model", async () => {
       {},
       { chat_models__openai: { ChatOpenAI } },
     );
-    expect(rs).toBeDefined();
     expect(rs).toBeInstanceOf(RunnableSequence);
-  } catch (error: any) {
-    // Skip test if it fails due to missing/invalid API key during deserialization
-    if (error?.message?.includes("Missing secret")) {
-      console.log(
-        "⚠️  Test skipped: OPENAI_API_KEY not valid for model loading",
-      );
-      return;
-    }
-    throw error;
+    expect(rs.steps.at(-1)).toBeInstanceOf(ChatOpenAI);
+    expect(invoke).not.toHaveBeenCalled();
   } finally {
+    invoke.mockRestore();
     if (promptName) {
       try {
         await client.deletePrompt(promptName);
