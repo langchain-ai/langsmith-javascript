@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.16.0](https://github.com/langchain-ai/langsmith-javascript/compare/v0.15.0...v0.16.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** sandboxes on the main LangSmith client; deprecate SandboxClient
+
+### Features
+
+* chart thread evaluator feedback on coding agent overviews ([4022fdf](https://github.com/langchain-ai/langsmith-javascript/commit/4022fdf86e6d2c56de17101eb689cf2ffec96d4b))
+* **sandboxes:** 7-day sandbox memory lifetime, enforced per workspace by flag, warn-only by default ([25b749c](https://github.com/langchain-ai/langsmith-javascript/commit/25b749c469c8835d121bead2b48dc50a930d9bf3))
+* **sandboxes:** serve download links from a stored copy behind a 16-character token ([2743104](https://github.com/langchain-ai/langsmith-javascript/commit/2743104e08f47cf0e8d1566291de55f25ad791a6))
+* **sdk:** sandboxes on the main LangSmith client; deprecate SandboxClient ([046fa71](https://github.com/langchain-ai/langsmith-javascript/commit/046fa712aefe9c2681536ed2af87058a737e27a4))
+* show elapsed duration in the Threads table ([edf100b](https://github.com/langchain-ai/langsmith-javascript/commit/edf100bca7077ad7f940200c047e14552c809d6c))
+
+
+### Documentation
+
+* **sandboxes:** backtick placeholder URLs in API field descriptions ([687f986](https://github.com/langchain-ai/langsmith-javascript/commit/687f9860e9636b2bce37960218366b587ebe916e))
+
 ## [0.15.0](https://github.com/langchain-ai/langsmith-javascript/compare/v0.14.6...v0.15.0) (2026-12-16)
 
 
