@@ -381,6 +381,20 @@ export interface BoxCreateParams {
    */
   snapshot_name?: string;
 
+  /**
+   * StartupCommand is a command the sandbox keeps running in the background, as its
+   * run_config user and in its work_dir. It starts at create and at every start
+   * after a stop that discarded memory, and again whenever it exits: a second later
+   * at first, waiting twice as long after each quick exit, up to five minutes. It
+   * must stay in the foreground, as a container's main process does: once it exits,
+   * whatever it left running (`cmd &`, a daemon that forked) is killed before it
+   * restarts. A start that restores memory keeps it running as it was. A string runs
+   * through the sandbox's shell; an array is an argv. Omitted, the sandbox takes its
+   * snapshot's; an empty string or array sets none. Anyone who can read the sandbox
+   * sees it, so pass credentials in run_config.env_vars, not on its command line.
+   */
+  startup_command?: string | Array<string>;
+
   tag_value_ids?: Array<string>;
 
   vcpus?: number;
@@ -460,6 +474,15 @@ export interface BoxUpdateParams {
    * unaffected.
    */
   run_config?: BoxUpdateParams.RunConfig;
+
+  /**
+   * StartupCommand replaces the command the sandbox keeps running, from its next
+   * start: that start stops the old command and starts the new one, even when it
+   * restores memory. An empty string or array removes it. The running sandbox is
+   * unaffected until then. Anyone who can read the sandbox sees it, so pass
+   * credentials in run_config.env_vars, not on its command line.
+   */
+  startup_command?: string | Array<string>;
 
   tag_value_ids?: Array<string>;
 
@@ -614,6 +637,14 @@ export interface BoxCreateSnapshotParams {
    * running VM, the sandbox's own. user and work_dir replace, env_vars merge.
    */
   run_config?: BoxCreateSnapshotParams.RunConfig;
+
+  /**
+   * StartupCommand replaces the command the snapshot carries for sandboxes created
+   * from it to keep running in the background. By default a capture of the running
+   * VM keeps the sandbox's own and a docker_image export carries none; an empty
+   * string or array sets none.
+   */
+  startup_command?: string | Array<string>;
 
   /**
    * mutable Docker-style tag; defaults to "latest"

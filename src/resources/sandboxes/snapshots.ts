@@ -132,6 +132,16 @@ export interface SnapshotCreateParams {
   run_config?: SnapshotCreateParams.RunConfig;
 
   /**
+   * StartupCommand is what sandboxes created from the snapshot keep running in the
+   * background, unless their create request sets their own. A string runs through
+   * the sandbox's shell; an array is an argv. Unlike a Docker image's CMD, it runs
+   * in the background alongside the sandbox rather than as its main process. Anyone
+   * who can read the snapshot sees it, so pass credentials in run_config.env_vars,
+   * not on its command line.
+   */
+  startup_command?: string | Array<string>;
+
+  /**
    * mutable Docker-style tag; defaults to "latest"
    */
   tag?: string;

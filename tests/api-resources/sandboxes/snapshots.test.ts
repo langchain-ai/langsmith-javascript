@@ -41,6 +41,7 @@ describe('resource snapshots', () => {
         user: 'user',
         work_dir: 'work_dir',
       },
+      startup_command: 'string',
       tag: 'tag',
     });
   });

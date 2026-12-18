@@ -1383,6 +1383,12 @@ export interface SandboxResponse {
 
   snapshot_id?: string;
 
+  /**
+   * StartupCommand is the command the sandbox keeps running in the background.
+   * Absent when it has none.
+   */
+  startup_command?: string | Array<string>;
+
   status?: string;
 
   status_message?: string;
@@ -1576,6 +1582,13 @@ export interface SnapshotResponse {
   run_config?: SnapshotResponse.RunConfig;
 
   source_sandbox_id?: string;
+
+  /**
+   * StartupCommand is what sandboxes from this snapshot keep running in the
+   * background, unless their create request sets their own. Absent when it carries
+   * none.
+   */
+  startup_command?: string | Array<string>;
 
   status?: string;
 

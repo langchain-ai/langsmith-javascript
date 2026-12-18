@@ -139,6 +139,7 @@ describe('resource boxes', () => {
         user: 'user',
         work_dir: 'work_dir',
       },
+      startup_command: 'string',
       tag: 'tag',
     });
   });
