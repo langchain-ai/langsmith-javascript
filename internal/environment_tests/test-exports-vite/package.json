@@ -11,7 +11,7 @@
     "langsmith": "file:../../../dist"
   },
   "devDependencies": {
-    "vite": "^8.3.3"
+    "vite": "^8.3.7"
   },
   "pnpm": {
     "overrides": {
