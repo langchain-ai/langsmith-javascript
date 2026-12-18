@@ -192,10 +192,10 @@ export class Sessions extends APIResource {
   }
 
   /**
-   * Updates supplied fields and returns the refreshed resource without optional run
-   * statistics. Omitted fields remain unchanged. Null clears description,
-   * default_dataset_id, end_time, or extra. Extra merges top-level keys; null values
-   * remove keys.
+   * Updates the supplied fields of a tracing project or experiment and returns the
+   * refreshed project without optional run statistics. Omitted fields remain
+   * unchanged. Null clears description, default_dataset_id, end_time, or extra.
+   * Extra merges top-level keys; null values remove keys.
    */
   updateV2(sessionID: string, body: SessionUpdateV2Params, options?: RequestOptions): APIPromise<Session> {
     return this._client.patch(path`/api/v2/sessions/${sessionID}`, { body, ...options });
@@ -2190,18 +2190,45 @@ export interface SessionRetrieveV2Params {
 }
 
 export interface SessionUpdateV2Params {
+  /**
+   * The project's default dataset, used when adding its runs to a dataset. Null
+   * clears it.
+   */
   default_dataset_id?: string | null;
 
+  /**
+   * Project description. Null clears it.
+   */
   description?: string | null;
 
+  /**
+   * When the project ended, as an ISO 8601 timestamp. Null clears it.
+   */
   end_time?: string | null;
 
+  /**
+   * Project metadata. Its top-level keys are merged into the existing value; a key
+   * set to null is removed. Null clears all of it.
+   */
   extra?: unknown | null;
 
+  /**
+   * Retention in days for traces while trace_tier is LONG_LIVED. One of the
+   * deployment's allowed values (allowed_longlived_ttl_days in /info). The value is
+   * kept while trace_tier is SHORT_LIVED. Null means the project uses the workspace
+   * retention.
+   */
   longlived_ttl_days?: number | null;
 
+  /**
+   * New project name. Cannot be null.
+   */
   name?: string;
 
+  /**
+   * Retention tier for new traces: LONG_LIVED or SHORT_LIVED. Changing it requires
+   * the permission to increase or decrease the project's trace tier.
+   */
   trace_tier?: 'LONG_LIVED' | 'SHORT_LIVED';
 }
 
