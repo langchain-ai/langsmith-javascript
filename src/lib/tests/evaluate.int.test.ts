@@ -3,8 +3,8 @@ import {
   EvaluationResults,
 } from "../evaluation/evaluator.js";
 import { evaluate } from "../evaluation/_runner.js";
-import { waitUntilRunFound } from "./utils.js";
-import { Example, Run, TracerSession } from "../schemas.js";
+import { waitUntil, waitUntilRunFound } from "./utils.js";
+import { Example, Run } from "../schemas.js";
 import { Client } from "../index.js";
 import { afterAll, beforeAll } from "@jest/globals";
 import { v4 as uuidv4 } from "../utils/uuid/src/index.js";
@@ -46,7 +46,7 @@ afterAll(async () => {
   });
   try {
     await client.deleteDataset({
-      datasetName: "my_splits_ds2",
+      datasetName: TESTING_DATASET_NAME2,
     });
   } catch {
     //pass
@@ -320,84 +320,76 @@ test("evaluate works with summary evaluators in various configurations", async (
 
 test("split info saved correctly", async () => {
   const client = new Client();
-  // create a new dataset
-  await client.createDataset(TESTING_DATASET_NAME2, {
-    description:
-      "For testing purposed. Is created & deleted for each test run.",
-  });
-  // create examples
-  await client.createExamples({
-    inputs: [{ input: 1 }, { input: 2 }, { input: 3 }],
-    outputs: [{ output: 2 }, { output: 3 }, { output: 4 }],
-    splits: [["test"], ["train"], ["validation", "test"]],
-    datasetName: TESTING_DATASET_NAME2,
-  });
+  if (!(await client.hasDataset({ datasetName: TESTING_DATASET_NAME2 }))) {
+    await client.createDataset(TESTING_DATASET_NAME2, {
+      description:
+        "For testing purposed. Is created & deleted for each test run.",
+    });
+    await client.createExamples({
+      inputs: [{ input: 1 }, { input: 2 }, { input: 3 }],
+      outputs: [{ output: 2 }, { output: 3 }, { output: 4 }],
+      splits: [["test"], ["train"], ["validation", "test"]],
+      datasetName: TESTING_DATASET_NAME2,
+    });
+  }
 
   const targetFunc = (input: Record<string, any>) => {
     return {
       foo: input.input + 1,
     };
   };
-  await evaluate(targetFunc, {
+
+  const waitForExperimentWithSplits = async (
+    experimentName: string,
+    expected: string[],
+  ) => {
+    const want = JSON.stringify([...expected].sort());
+    await waitUntil(
+      async () => {
+        const project = await client.readProject({
+          projectName: experimentName,
+        });
+        const splits = project.extra?.metadata?.dataset_splits as
+          string[] | undefined;
+        return !!splits && JSON.stringify([...splits].sort()) === want;
+      },
+      60_000,
+      2_000,
+      `Waiting for experiment "${experimentName}" with splits ${want}`,
+    );
+  };
+
+  const allSplits = await evaluate(targetFunc, {
     data: client.listExamples({ datasetName: TESTING_DATASET_NAME2 }),
     description: "splits info saved correctly",
   });
+  await waitForExperimentWithSplits(allSplits.experimentName, [
+    "test",
+    "train",
+    "validation",
+  ]);
 
-  const exp = client.listProjects({
-    referenceDatasetName: TESTING_DATASET_NAME2,
-  });
-  let myExp: TracerSession | null = null;
-  for await (const session of exp) {
-    myExp = session;
-  }
-  expect(myExp?.extra?.metadata?.dataset_splits.sort()).toEqual(
-    ["test", "train", "validation"].sort(),
-  );
-
-  await evaluate(targetFunc, {
+  const testSplit = await evaluate(targetFunc, {
     data: client.listExamples({
       datasetName: TESTING_DATASET_NAME2,
       splits: ["test"],
     }),
     description: "splits info saved correctly",
   });
+  await waitForExperimentWithSplits(testSplit.experimentName, [
+    "test",
+    "validation",
+  ]);
 
-  const exp2 = client.listProjects({
-    referenceDatasetName: TESTING_DATASET_NAME2,
-  });
-  let myExp2: TracerSession | null = null;
-  for await (const session of exp2) {
-    if (myExp2 === null || session.start_time > myExp2.start_time) {
-      myExp2 = session;
-    }
-  }
-
-  expect(myExp2?.extra?.metadata?.dataset_splits.sort()).toEqual(
-    ["test", "validation"].sort(),
-  );
-
-  await evaluate(targetFunc, {
+  const trainSplit = await evaluate(targetFunc, {
     data: client.listExamples({
       datasetName: TESTING_DATASET_NAME2,
       splits: ["train"],
     }),
     description: "splits info saved correctly",
   });
-
-  const exp3 = client.listProjects({
-    referenceDatasetName: TESTING_DATASET_NAME2,
-  });
-  let myExp3: TracerSession | null = null;
-  for await (const session of exp3) {
-    if (myExp3 === null || session.start_time > myExp3.start_time) {
-      myExp3 = session;
-    }
-  }
-
-  expect(myExp3?.extra?.metadata?.dataset_splits.sort()).toEqual(
-    ["train"].sort(),
-  );
-});
+  await waitForExperimentWithSplits(trainSplit.experimentName, ["train"]);
+}, 180_000);
 
 // Consolidated: covers maxConcurrency, multi-feedback-key evaluator return values,
 // and async object-style evaluators running together. Previously split across
