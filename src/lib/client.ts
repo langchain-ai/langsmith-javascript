@@ -895,6 +895,8 @@ function _validateFeedbackScore(
   }
 }
 
+const AQ_ITEMS_MAX_PER_REQUEST = 100;
+
 export function _checkBackendVersion(
   backendVersion: string,
   minVersion: string,
@@ -2768,6 +2770,14 @@ export class Client implements LangSmithTracingClientInterface {
       }
       return serverInfo;
     });
+  }
+
+  private async _supportsAnnotationQueueItems(): Promise<boolean> {
+    const serverInfo = await this._ensureServerInfo();
+    return (
+      serverInfo.instance_flags
+        ?.annotation_queue_run_methods_on_items_supported === true
+    );
   }
 
   public async _supportsSDBQuery(): Promise<boolean> {
@@ -7298,19 +7308,11 @@ export class Client implements LangSmithTracingClientInterface {
         code: "LANGSMITH_DEPRECATED_ADD_RUNS_TO_ANNOTATION_QUEUE",
       },
     );
-    const base = `${this.apiUrl}/annotation-queues/${assertUuid(
-      queueId,
-      "queueId",
-    )}/runs`;
-
-    // All strings (including empty) -> legacy /runs; otherwise treat as run keys.
+    // All strings (including empty) are run IDs; otherwise treat as run keys.
     const allStrings = runs.every((r) => typeof r === "string");
-    let url: string;
-    let body: string;
-    if (!allStrings) {
-      url = `${base}/by-key`;
-      body = JSON.stringify(
-        (runs as RunKey[]).map((run, i) => {
+    const runKeys = allStrings
+      ? undefined
+      : (runs as RunKey[]).map((run, i) => {
           const serialized: Record<string, string> = {
             run_id: assertUuid(run.runId, `runs[${i}].runId`).toString(),
             session_id: assertUuid(
@@ -7329,31 +7331,54 @@ export class Client implements LangSmithTracingClientInterface {
             ).toString();
           }
           return serialized;
-        }),
-      );
-    } else {
-      url = base;
-      body = JSON.stringify(
-        (runs as string[]).map((id, i) =>
+        });
+    const runIds = allStrings
+      ? (runs as string[]).map((id, i) =>
           assertUuid(id, `runs[${i}]`).toString(),
-        ),
-      );
+        )
+      : undefined;
+
+    const post = (url: string, body: string) =>
+      this.caller.call(async () => {
+        const res = await this._fetch(url, {
+          method: "POST",
+          headers: {
+            ...this._mergedHeaders,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(this.timeout_ms),
+          ...this.fetchOptions,
+          body,
+        });
+        await raiseForStatus(res, "add runs to annotation queue", true);
+        return res;
+      });
+
+    const queuePath = `annotation-queues/${assertUuid(queueId, "queueId")}`;
+    if (await this._supportsAnnotationQueueItems()) {
+      const items =
+        runKeys?.map((key) => ({ item_type: "RUN", ...key })) ??
+        runIds!.map((run_id) => ({ item_type: "RUN", run_id }));
+      const url = `${this.apiUrl}${this._getPlatformEndpointPath(
+        `${queuePath}/items`,
+      )}`;
+      for (let i = 0; i < items.length; i += AQ_ITEMS_MAX_PER_REQUEST) {
+        await post(
+          url,
+          JSON.stringify({
+            items: items.slice(i, i + AQ_ITEMS_MAX_PER_REQUEST),
+          }),
+        );
+      }
+      return;
     }
 
-    await this.caller.call(async () => {
-      const res = await this._fetch(url, {
-        method: "POST",
-        headers: {
-          ...this._mergedHeaders,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(this.timeout_ms),
-        ...this.fetchOptions,
-        body,
-      });
-      await raiseForStatus(res, "add runs to annotation queue", true);
-      return res;
-    });
+    const base = `${this.apiUrl}/${queuePath}/runs`;
+    if (runKeys) {
+      await post(`${base}/by-key`, JSON.stringify(runKeys));
+    } else {
+      await post(base, JSON.stringify(runIds));
+    }
   }
 
   /**
@@ -7461,6 +7486,28 @@ export class Client implements LangSmithTracingClientInterface {
         code: "LANGSMITH_DEPRECATED_DELETE_RUN_FROM_ANNOTATION_QUEUE",
       },
     );
+    if (await this._supportsAnnotationQueueItems()) {
+      const path = this._getPlatformEndpointPath(
+        `annotation-queues/${assertUuid(queueId, "queueId")}/items/delete`,
+      );
+      await this.caller.call(async () => {
+        const res = await this._fetch(`${this.apiUrl}${path}`, {
+          method: "POST",
+          headers: {
+            ...this._mergedHeaders,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(this.timeout_ms),
+          ...this.fetchOptions,
+          body: JSON.stringify({
+            run_ids: [assertUuid(queueRunId, "queueRunId").toString()],
+          }),
+        });
+        await raiseForStatus(res, "delete run from annotation queue", true);
+        return res;
+      });
+      return;
+    }
     await this.caller.call(async () => {
       const res = await this._fetch(
         `${this.apiUrl}/annotation-queues/${assertUuid(
@@ -7496,6 +7543,26 @@ export class Client implements LangSmithTracingClientInterface {
         code: "LANGSMITH_DEPRECATED_GET_SIZE_FROM_ANNOTATION_QUEUE",
       },
     );
+    if (await this._supportsAnnotationQueueItems()) {
+      const path = this._getPlatformEndpointPath(
+        `annotation-queues/${assertUuid(queueId, "queueId")}/items/count`,
+      );
+      const response = await this.caller.call(async () => {
+        const res = await this._fetch(
+          `${this.apiUrl}${path}?status=needs_my_review`,
+          {
+            method: "GET",
+            headers: this._mergedHeaders,
+            signal: AbortSignal.timeout(this.timeout_ms),
+            ...this.fetchOptions,
+          },
+        );
+        await raiseForStatus(res, "get size from annotation queue");
+        return res;
+      });
+      const { count } = await response.json();
+      return { size: count ?? 0 };
+    }
     const response = await this.caller.call(async () => {
       const res = await this._fetch(
         `${this.apiUrl}/annotation-queues/${assertUuid(

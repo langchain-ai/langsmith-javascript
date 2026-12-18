@@ -3449,3 +3449,122 @@ describe("annotation queue and group runs deprecations", () => {
     },
   );
 });
+
+describe("annotation queue legacy methods on the items endpoints", () => {
+  const QUEUE_ID = "00000000-0000-4000-8000-000000000041";
+  const RUN_ID = "00000000-0000-4000-8000-000000000042";
+  const SESSION_ID = "00000000-0000-4000-8000-000000000043";
+  const API_URL = "https://api.smith.langchain.com";
+
+  let warnSpy: { mockRestore: () => void };
+  beforeEach(() => {
+    warnSpy = jest
+      .spyOn(process, "emitWarning")
+      .mockImplementation(() => undefined);
+  });
+  afterEach(() => warnSpy.mockRestore());
+
+  const setup = (supported: boolean, body: unknown = {}) => {
+    const client = new Client({ apiKey: "test-key", apiUrl: API_URL });
+    (client as any)._serverInfo = {
+      version: "0.19.10",
+      instance_flags: supported
+        ? { annotation_queue_run_methods_on_items_supported: true }
+        : {},
+    };
+    const fetchSpy = jest.spyOn(client as any, "_fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      json: async () => body,
+      text: async () => "",
+    } as never);
+    const calls = () =>
+      fetchSpy.mock.calls.map(([url, init]: any) => ({
+        url,
+        method: init.method,
+        body: init.body === undefined ? undefined : JSON.parse(init.body),
+      }));
+    return { client, calls };
+  };
+
+  it("adds run IDs through items when the backend reports the flag", async () => {
+    const { client, calls } = setup(true);
+    await client.addRunsToAnnotationQueue(QUEUE_ID, [RUN_ID]);
+    expect(calls()).toEqual([
+      {
+        url: `${API_URL}/v1/platform/annotation-queues/${QUEUE_ID}/items`,
+        method: "POST",
+        body: { items: [{ item_type: "RUN", run_id: RUN_ID }] },
+      },
+    ]);
+  });
+
+  it("sends run keys with their lookup fields, 100 per request", async () => {
+    const { client, calls } = setup(true);
+    const keys = Array.from({ length: 101 }, () => ({
+      runId: RUN_ID,
+      sessionId: SESSION_ID,
+      startTime: "2026-01-02T03:04:05.000Z",
+    }));
+    await client.addRunsToAnnotationQueue(QUEUE_ID, keys);
+    const sent = calls();
+    expect(sent.map((c) => c.body.items.length)).toEqual([100, 1]);
+    expect(sent[0].body.items[0]).toEqual({
+      item_type: "RUN",
+      run_id: RUN_ID,
+      session_id: SESSION_ID,
+      start_time: "2026-01-02T03:04:05.000Z",
+    });
+  });
+
+  it("keeps the legacy add route without the flag", async () => {
+    const { client, calls } = setup(false);
+    await client.addRunsToAnnotationQueue(QUEUE_ID, [RUN_ID]);
+    expect(calls()).toEqual([
+      {
+        url: `${API_URL}/annotation-queues/${QUEUE_ID}/runs`,
+        method: "POST",
+        body: [RUN_ID],
+      },
+    ]);
+  });
+
+  it("deletes a run through items when the backend reports the flag", async () => {
+    const { client, calls } = setup(true);
+    await client.deleteRunFromAnnotationQueue(QUEUE_ID, RUN_ID);
+    expect(calls()).toEqual([
+      {
+        url: `${API_URL}/v1/platform/annotation-queues/${QUEUE_ID}/items/delete`,
+        method: "POST",
+        body: { run_ids: [RUN_ID] },
+      },
+    ]);
+  });
+
+  it("deletes a run through the legacy route without the flag", async () => {
+    const { client, calls } = setup(false);
+    await client.deleteRunFromAnnotationQueue(QUEUE_ID, RUN_ID);
+    expect(calls()).toEqual([
+      {
+        url: `${API_URL}/annotation-queues/${QUEUE_ID}/runs/${RUN_ID}`,
+        method: "DELETE",
+        body: undefined,
+      },
+    ]);
+  });
+
+  it("reads the size from the needs_my_review item count", async () => {
+    const { client, calls } = setup(true, { count: 7 });
+    await expect(client.getSizeFromAnnotationQueue(QUEUE_ID)).resolves.toEqual({
+      size: 7,
+    });
+    expect(calls()).toEqual([
+      {
+        url: `${API_URL}/v1/platform/annotation-queues/${QUEUE_ID}/items/count?status=needs_my_review`,
+        method: "GET",
+        body: undefined,
+      },
+    ]);
+  });
+});
