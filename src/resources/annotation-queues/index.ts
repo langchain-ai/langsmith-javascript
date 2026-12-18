@@ -54,8 +54,11 @@ export {
 } from './items';
 export {
   Reviewers,
+  type ReviewerCreateResponse,
   type ReviewerListResponse,
+  type ReviewerCreateParams,
   type ReviewerListParams,
+  type ReviewerDeleteParams,
   type ReviewerListResponsesItemsCursorGetPagination,
 } from './reviewers';
 export {

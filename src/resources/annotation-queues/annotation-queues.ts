@@ -31,6 +31,9 @@ import {
 } from './items';
 import * as ReviewersAPI from './reviewers';
 import {
+  ReviewerCreateParams,
+  ReviewerCreateResponse,
+  ReviewerDeleteParams,
   ReviewerListParams,
   ReviewerListResponse,
   ReviewerListResponsesItemsCursorGetPagination,
@@ -858,8 +861,11 @@ export declare namespace AnnotationQueues {
 
   export {
     Reviewers as Reviewers,
+    type ReviewerCreateResponse as ReviewerCreateResponse,
     type ReviewerListResponse as ReviewerListResponse,
     type ReviewerListResponsesItemsCursorGetPagination as ReviewerListResponsesItemsCursorGetPagination,
+    type ReviewerCreateParams as ReviewerCreateParams,
     type ReviewerListParams as ReviewerListParams,
+    type ReviewerDeleteParams as ReviewerDeleteParams,
   };
 }

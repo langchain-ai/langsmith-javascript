@@ -475,11 +475,14 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/annotation-queues/reviewers.ts">ReviewerCreateResponse</a></code>
 - <code><a href="./src/resources/annotation-queues/reviewers.ts">ReviewerListResponse</a></code>
 
 Methods:
 
+- <code title="post /api/v1/platform/annotation-queues/{queue_id}/reviewers">client.annotationQueues.reviewers.<a href="./src/resources/annotation-queues/reviewers.ts">create</a>(queueID, { ...params }) -> ReviewerCreateResponse</code>
 - <code title="get /api/v1/platform/annotation-queues/{queue_id}/reviewers">client.annotationQueues.reviewers.<a href="./src/resources/annotation-queues/reviewers.ts">list</a>(queueID, { ...params }) -> ReviewerListResponsesItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/annotation-queues/{queue_id}/reviewers/{identity_id}">client.annotationQueues.reviewers.<a href="./src/resources/annotation-queues/reviewers.ts">delete</a>(identityID, { ...params }) -> void</code>
 
 # PromptWebhooks
 
