@@ -569,6 +569,18 @@ Methods:
 - <code title="get /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values">client.workspaceTags.keys.values.<a href="./src/resources/workspace-tags/keys/values.ts">list</a>(tagKeyID) -> ValueListResponse</code>
 - <code title="delete /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values/{tag_value_id}">client.workspaceTags.keys.values.<a href="./src/resources/workspace-tags/keys/values.ts">delete</a>(tagValueID, { ...params }) -> void</code>
 
+# AuditLogs
+
+Types:
+
+- <code><a href="./src/resources/audit-logs.ts">AuditLogListResponse</a></code>
+- <code><a href="./src/resources/audit-logs.ts">AuditLogListOperationsResponse</a></code>
+
+Methods:
+
+- <code title="get /api/v1/audit-logs">client.auditLogs.<a href="./src/resources/audit-logs.ts">list</a>({ ...params }) -> AuditLogListResponsesItemsCursorLegacyGetPagination</code>
+- <code title="get /api/v1/audit-logs/operations">client.auditLogs.<a href="./src/resources/audit-logs.ts">listOperations</a>() -> AuditLogListOperationsResponse</code>
+
 # UserGroups
 
 Types:

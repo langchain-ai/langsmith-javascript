@@ -547,6 +547,58 @@ export class ItemsCursorGetPagination<Item>
   }
 }
 
+export interface ItemsCursorLegacyGetPaginationResponse<Item> {
+  items: Array<Item>;
+
+  cursor: string;
+}
+
+export interface ItemsCursorLegacyGetPaginationParams {
+  cursor?: string;
+
+  page_size?: number;
+}
+
+export class ItemsCursorLegacyGetPagination<Item>
+  extends AbstractPage<Item>
+  implements ItemsCursorLegacyGetPaginationResponse<Item>
+{
+  items: Array<Item>;
+
+  cursor: string;
+
+  constructor(
+    client: Langsmith,
+    response: Response,
+    body: ItemsCursorLegacyGetPaginationResponse<Item>,
+    options: FinalRequestOptions,
+  ) {
+    super(client, response, body, options);
+
+    this.items = body.items || [];
+    this.cursor = body.cursor || '';
+  }
+
+  getPaginatedItems(): Item[] {
+    return this.items ?? [];
+  }
+
+  nextPageRequestOptions(): PageRequestOptions | null {
+    const cursor = this.cursor;
+    if (!cursor) {
+      return null;
+    }
+
+    return {
+      ...this.options,
+      query: {
+        ...maybeObj(this.options.query),
+        cursor,
+      },
+    };
+  }
+}
+
 export interface ItemsBidirectionalCursorGetPaginationResponse<Item> {
   items: Array<Item>;
 

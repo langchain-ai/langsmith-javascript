@@ -37,6 +37,13 @@ export {
   type AnnotationQueueRetrieveAnnotationQueuesResponsesOffsetPaginationTopLevelArray,
 } from './annotation-queues/annotation-queues';
 export {
+  AuditLogs,
+  type AuditLogListResponse,
+  type AuditLogListOperationsResponse,
+  type AuditLogListParams,
+  type AuditLogListResponsesItemsCursorLegacyGetPagination,
+} from './audit-logs';
+export {
   Commits,
   type CommitManifestResponse,
   type CommitWithLookups,

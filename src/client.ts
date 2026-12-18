@@ -23,6 +23,8 @@ import {
   ItemsBidirectionalCursorGetPaginationResponse,
   type ItemsCursorGetPaginationParams,
   ItemsCursorGetPaginationResponse,
+  type ItemsCursorLegacyGetPaginationParams,
+  ItemsCursorLegacyGetPaginationResponse,
   type ItemsCursorPostPaginationParams,
   ItemsCursorPostPaginationResponse,
   type OffsetPaginationCommitsParams,
@@ -51,6 +53,13 @@ import {
   AgentsItemsCursorGetPagination,
 } from './resources/agents';
 import { AISearch, AISearchParseParams, AISearchParseResponse } from './resources/ai-search';
+import {
+  AuditLogListOperationsResponse,
+  AuditLogListParams,
+  AuditLogListResponse,
+  AuditLogListResponsesItemsCursorLegacyGetPagination,
+  AuditLogs,
+} from './resources/audit-logs';
 import {
   CommitCreateParams,
   CommitCreateResponse,
@@ -1093,6 +1102,7 @@ export class Langsmith {
   info: API.Info = new API.Info(this);
   workspaceSecrets: API.WorkspaceSecrets = new API.WorkspaceSecrets(this);
   workspaceTags: API.WorkspaceTags = new API.WorkspaceTags(this);
+  auditLogs: API.AuditLogs = new API.AuditLogs(this);
   userGroups: API.UserGroups = new API.UserGroups(this);
   repos: API.Repos = new API.Repos(this);
   commits: API.Commits = new API.Commits(this);
@@ -1120,6 +1130,7 @@ Langsmith.DataPlanes = DataPlanes;
 Langsmith.Info = Info;
 Langsmith.WorkspaceSecrets = WorkspaceSecrets;
 Langsmith.WorkspaceTags = WorkspaceTags;
+Langsmith.AuditLogs = AuditLogs;
 Langsmith.UserGroups = UserGroups;
 Langsmith.Repos = Repos;
 Langsmith.Commits = Commits;
@@ -1181,6 +1192,12 @@ export declare namespace Langsmith {
   export {
     type ItemsCursorGetPaginationParams as ItemsCursorGetPaginationParams,
     type ItemsCursorGetPaginationResponse as ItemsCursorGetPaginationResponse,
+  };
+
+  export import ItemsCursorLegacyGetPagination = Pagination.ItemsCursorLegacyGetPagination;
+  export {
+    type ItemsCursorLegacyGetPaginationParams as ItemsCursorLegacyGetPaginationParams,
+    type ItemsCursorLegacyGetPaginationResponse as ItemsCursorLegacyGetPaginationResponse,
   };
 
   export import ItemsBidirectionalCursorGetPagination = Pagination.ItemsBidirectionalCursorGetPagination;
@@ -1416,6 +1433,14 @@ export declare namespace Langsmith {
     type TagKeyWithValues as TagKeyWithValues,
     type WorkspaceTagListResponse as WorkspaceTagListResponse,
     type WorkspaceTagListParams as WorkspaceTagListParams,
+  };
+
+  export {
+    AuditLogs as AuditLogs,
+    type AuditLogListResponse as AuditLogListResponse,
+    type AuditLogListOperationsResponse as AuditLogListOperationsResponse,
+    type AuditLogListResponsesItemsCursorLegacyGetPagination as AuditLogListResponsesItemsCursorLegacyGetPagination,
+    type AuditLogListParams as AuditLogListParams,
   };
 
   export {
