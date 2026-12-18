@@ -34,3 +34,9 @@ export {
   type UserListParams,
   type EndUsersItemsCursorGetPagination,
 } from './users';
+export {
+  Views,
+  type FilterView,
+  type ViewListParams,
+  type FilterViewsItemsCursorGetPagination,
+} from './views';

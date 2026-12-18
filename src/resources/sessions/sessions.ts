@@ -11,6 +11,8 @@ import {
   UserUpdateParams,
   Users,
 } from './users';
+import * as ViewsAPI from './views';
+import { FilterView, FilterViewsItemsCursorGetPagination, ViewListParams, Views } from './views';
 import { APIPromise } from '../../core/api-promise';
 import {
   ItemsCursorGetPagination,
@@ -22,6 +24,7 @@ import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 
 export class Sessions extends APIResource {
+  views: ViewsAPI.Views = new ViewsAPI.Views(this._client);
   users: UsersAPI.Users = new UsersAPI.Users(this._client);
 
   /**
@@ -2202,6 +2205,7 @@ export interface SessionUpdateV2Params {
   trace_tier?: 'LONG_LIVED' | 'SHORT_LIVED';
 }
 
+Sessions.Views = Views;
 Sessions.Users = Users;
 
 export declare namespace Sessions {
@@ -2228,6 +2232,13 @@ export declare namespace Sessions {
     type SessionResolveParams as SessionResolveParams,
     type SessionRetrieveV2Params as SessionRetrieveV2Params,
     type SessionUpdateV2Params as SessionUpdateV2Params,
+  };
+
+  export {
+    Views as Views,
+    type FilterView as FilterView,
+    type FilterViewsItemsCursorGetPagination as FilterViewsItemsCursorGetPagination,
+    type ViewListParams as ViewListParams,
   };
 
   export {

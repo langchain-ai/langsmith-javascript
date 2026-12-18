@@ -124,6 +124,16 @@ Methods:
 - <code title="get /api/v2/sessions/{session_id}">client.sessions.<a href="./src/resources/sessions/sessions.ts">retrieveV2</a>(sessionID, { ...params }) -> Session</code>
 - <code title="patch /api/v2/sessions/{session_id}">client.sessions.<a href="./src/resources/sessions/sessions.ts">updateV2</a>(sessionID, { ...params }) -> Session</code>
 
+## Views
+
+Types:
+
+- <code><a href="./src/resources/sessions/views.ts">FilterView</a></code>
+
+Methods:
+
+- <code title="get /api/v2/sessions/{session_id}/views">client.sessions.views.<a href="./src/resources/sessions/views.ts">list</a>(sessionID, { ...params }) -> FilterViewsItemsCursorGetPagination</code>
+
 ## Users
 
 Types:
