@@ -106,11 +106,13 @@ export function getLangSmithEnvVarsMetadata(): Record<string, string> {
   const excluded = [
     "LANGCHAIN_API_KEY",
     "LANGCHAIN_ENDPOINT",
+    "LANGCHAIN_RUNS_ENDPOINTS",
     "LANGCHAIN_TRACING_V2",
     "LANGCHAIN_PROJECT",
     "LANGCHAIN_SESSION",
     "LANGSMITH_API_KEY",
     "LANGSMITH_ENDPOINT",
+    "LANGSMITH_RUNS_ENDPOINTS",
     "LANGSMITH_TRACING_V2",
     "LANGSMITH_CONFIG_FILE",
     "LANGSMITH_PROJECT",

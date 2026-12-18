@@ -1739,6 +1739,28 @@ describe("Client", () => {
   });
 
   describe("env functions", () => {
+    it.each(["LANGSMITH_RUNS_ENDPOINTS", "LANGCHAIN_RUNS_ENDPOINTS"])(
+      "excludes %s from runtime metadata",
+      (name) => {
+        const env = jest.replaceProperty(process, "env", {
+          ...process.env,
+          [name]: JSON.stringify([
+            { api_url: "https://replica.example.invalid" },
+          ]),
+          LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
+        });
+        try {
+          const metadata = getLangSmithEnvVarsMetadata();
+          expect(metadata).not.toHaveProperty(name);
+          expect(metadata.LANGCHAIN_OTHER_NON_SENSITIVE_METADATA).toBe(
+            "test_some_metadata",
+          );
+        } finally {
+          env.restore();
+        }
+      },
+    );
+
     it("should return the env variables correctly", async () => {
       // eslint-disable-next-line no-process-env
       process.env.LANGCHAIN_REVISION_ID = "test_revision_id";
