@@ -391,6 +391,12 @@ export interface DataPlane {
 
   fleet_oidc?: DataPlane.FleetOidc;
 
+  /**
+   * ImageRegistry is the customer's repository a GCP data plane pulls LangSmith's
+   * images from. Omitted when it pulls them from LangSmith's registry.
+   */
+  image_registry?: DataPlane.ImageRegistry;
+
   ingress?: DataPlane.Ingress;
 
   maintenance_window?: string;
@@ -531,6 +537,23 @@ export namespace DataPlane {
      * mappings.
      */
     tenant_mappings: { [key: string]: string };
+  }
+
+  /**
+   * ImageRegistry is the customer's repository a GCP data plane pulls LangSmith's
+   * images from. Omitted when it pulls them from LangSmith's registry.
+   */
+  export interface ImageRegistry {
+    /**
+     * Location is the repository's location, such as us-central1.
+     */
+    location: string;
+
+    /**
+     * RepositoryID is the repository's ID: 1 to 63 lowercase letters, digits or
+     * hyphens, starting with a letter and ending with a letter or digit.
+     */
+    repository_id: string;
   }
 
   export interface Ingress {
@@ -785,6 +808,18 @@ export interface GcpDataPlaneCreateRequest {
   custom_hostname?: string;
 
   /**
+   * ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+   * LangSmith copies its images into, for the data plane to pull them from. The
+   * customer creates it. With byoiam_enabled, the customer also creates the
+   * langsmith-image-mirror service account and gives it
+   * roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+   * that. LangSmith never deletes images from it. Until a rollout first copies the
+   * images, the data plane pulls them from LangSmith's registry. Omit it to always
+   * pull from LangSmith's registry.
+   */
+  image_registry?: GcpDataPlaneCreateRequest.ImageRegistry;
+
+  /**
    * MTUBytes is the VPC network's MTU, 1300 to 8896, for example 1440 to match a
    * peered network or interconnect. Defaults to GCP's 1460.
    */
@@ -800,6 +835,31 @@ export interface GcpDataPlaneCreateRequest {
    * Deploy LangSmith sandboxes in the data plane. Defaults to false.
    */
   sandboxes_enabled?: boolean;
+}
+
+export namespace GcpDataPlaneCreateRequest {
+  /**
+   * ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+   * LangSmith copies its images into, for the data plane to pull them from. The
+   * customer creates it. With byoiam_enabled, the customer also creates the
+   * langsmith-image-mirror service account and gives it
+   * roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+   * that. LangSmith never deletes images from it. Until a rollout first copies the
+   * images, the data plane pulls them from LangSmith's registry. Omit it to always
+   * pull from LangSmith's registry.
+   */
+  export interface ImageRegistry {
+    /**
+     * Location is the repository's location, such as us-central1.
+     */
+    location: string;
+
+    /**
+     * RepositoryID is the repository's ID: 1 to 63 lowercase letters, digits or
+     * hyphens, starting with a letter and ending with a letter or digit.
+     */
+    repository_id: string;
+  }
 }
 
 export interface DataPlaneListResponse {
@@ -1182,6 +1242,18 @@ export declare namespace DataPlaneCreateParams {
     custom_hostname?: string;
 
     /**
+     * ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+     * LangSmith copies its images into, for the data plane to pull them from. The
+     * customer creates it. With byoiam_enabled, the customer also creates the
+     * langsmith-image-mirror service account and gives it
+     * roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+     * that. LangSmith never deletes images from it. Until a rollout first copies the
+     * images, the data plane pulls them from LangSmith's registry. Omit it to always
+     * pull from LangSmith's registry.
+     */
+    image_registry?: GcpDataPlaneCreateRequest.ImageRegistry;
+
+    /**
      * MTUBytes is the VPC network's MTU, 1300 to 8896, for example 1440 to match a
      * peered network or interconnect. Defaults to GCP's 1460.
      */
@@ -1197,6 +1269,31 @@ export declare namespace DataPlaneCreateParams {
      * Deploy LangSmith sandboxes in the data plane. Defaults to false.
      */
     sandboxes_enabled?: boolean;
+  }
+
+  export namespace GcpDataPlaneCreateRequest {
+    /**
+     * ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+     * LangSmith copies its images into, for the data plane to pull them from. The
+     * customer creates it. With byoiam_enabled, the customer also creates the
+     * langsmith-image-mirror service account and gives it
+     * roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+     * that. LangSmith never deletes images from it. Until a rollout first copies the
+     * images, the data plane pulls them from LangSmith's registry. Omit it to always
+     * pull from LangSmith's registry.
+     */
+    export interface ImageRegistry {
+      /**
+       * Location is the repository's location, such as us-central1.
+       */
+      location: string;
+
+      /**
+       * RepositoryID is the repository's ID: 1 to 63 lowercase letters, digits or
+       * hyphens, starting with a letter and ending with a letter or digit.
+       */
+      repository_id: string;
+    }
   }
 }
 
