@@ -5,6 +5,8 @@ import * as ShareAPI from './share';
 import { Share, ShareCreateParams, ShareCreateResponse, ShareDeleteParams } from './share';
 import * as StreamingAPI from './streaming';
 import { Streaming, StreamingQueryV2Params, StreamingQueryV2Response } from './streaming';
+import * as UsersAPI from './users';
+import { UserQueryParams, UserQueryResponse, Users } from './users';
 import * as SessionsAPI from '../sessions/sessions';
 import { APIPromise } from '../../core/api-promise';
 import {
@@ -20,6 +22,7 @@ import { path } from '../../internal/utils/path';
 export class Runs extends APIResource {
   streaming: StreamingAPI.Streaming = new StreamingAPI.Streaming(this._client);
   share: ShareAPI.Share = new ShareAPI.Share(this._client);
+  users: UsersAPI.Users = new UsersAPI.Users(this._client);
 
   /**
    * Returns the URL to view a specific run in the LangSmith UI. The caller must
@@ -1132,6 +1135,7 @@ export interface RunRetrieveV2Params {
 
 Runs.Streaming = Streaming;
 Runs.Share = Share;
+Runs.Users = Users;
 
 export declare namespace Runs {
   export {
@@ -1162,5 +1166,11 @@ export declare namespace Runs {
     type ShareCreateResponse as ShareCreateResponse,
     type ShareCreateParams as ShareCreateParams,
     type ShareDeleteParams as ShareDeleteParams,
+  };
+
+  export {
+    Users as Users,
+    type UserQueryResponse as UserQueryResponse,
+    type UserQueryParams as UserQueryParams,
   };
 }

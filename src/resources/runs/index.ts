@@ -20,3 +20,4 @@ export {
 } from './runs';
 export { Share, type ShareCreateResponse, type ShareCreateParams, type ShareDeleteParams } from './share';
 export { Streaming, type StreamingQueryV2Response, type StreamingQueryV2Params } from './streaming';
+export { Users, type UserQueryResponse, type UserQueryParams } from './users';

@@ -225,6 +225,16 @@ Methods:
 - <code title="post /api/v2/runs/{run_id}/share">client.runs.share.<a href="./src/resources/runs/share.ts">create</a>(runID, { ...params }) -> ShareCreateResponse</code>
 - <code title="delete /api/v2/runs/{trace_id}/share">client.runs.share.<a href="./src/resources/runs/share.ts">delete</a>(traceID, { ...params }) -> void</code>
 
+## Users
+
+Types:
+
+- <code><a href="./src/resources/runs/users.ts">UserQueryResponse</a></code>
+
+Methods:
+
+- <code title="post /api/v2/runs/users/query">client.runs.users.<a href="./src/resources/runs/users.ts">query</a>({ ...params }) -> UserQueryResponse</code>
+
 # Threads
 
 Types:
