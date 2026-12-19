@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.16.2](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.1...v0.16.2) (2026-12-19)
+
+
+### Features
+
+* **annotation-queues:** delete queue items by run ID ([e73e1bb](https://github.com/langchain-ai/langsmith-javascript/commit/e73e1bbcd7ba0bc0e2645f1d7c8ac0b741f914de))
+* **annotation-queues:** expose queue reviewers in the SDKs, CLI and MCP ([187efa9](https://github.com/langchain-ai/langsmith-javascript/commit/187efa96a2f401904ce9cc2f00e67c967ca0940b))
+* **byoc:** let GCP data planes name a customer image registry at creation ([1301c50](https://github.com/langchain-ai/langsmith-javascript/commit/1301c509ecbf2ddaa5a710efcda6196ead9d1aab))
+* **cli:** add projects update-v2 and deprecate projects update ([b137cca](https://github.com/langchain-ai/langsmith-javascript/commit/b137cca5cf005bd55e6b587eaa37294566b003cc))
+* **cli:** expose audit logs in the SDKs, CLI and MCP catalog ([c831278](https://github.com/langchain-ai/langsmith-javascript/commit/c8312784ad42f90c8ba2b92069aef1b26af83bbb))
+* **cli:** expose run rule create as evaluators create-rule ([32ba890](https://github.com/langchain-ai/langsmith-javascript/commit/32ba89029d621a06145779d1b66053a5194d91b1))
+* **cli:** expose the runs users query in the SDKs, CLI and MCP catalog ([66d5d19](https://github.com/langchain-ai/langsmith-javascript/commit/66d5d19b2d0469565eaf45f8c778f59ee0a9c96e))
+* **fleet:** show agents shared across workspaces ([9ff970a](https://github.com/langchain-ai/langsmith-javascript/commit/9ff970a7dd3710df93bc669a0c7a62e89645d344))
+* **sandboxes:** run a startup command on every boot without memory ([8419334](https://github.com/langchain-ai/langsmith-javascript/commit/8419334298e124b4c6130f6dc5376486f3a4594b))
+* **saved-views:** add a cursor-paginated v2 list of a project's saved views ([784449c](https://github.com/langchain-ai/langsmith-javascript/commit/784449c2dbde110bd89d2c6105846857e21973d4))
+* **sdks:** move legacy annotation queue methods to the items endpoints ([6dd0677](https://github.com/langchain-ai/langsmith-javascript/commit/6dd0677f357c7070aa8d74233c13782386394f4e))
+
+
+### Bug Fixes
+
+* **fleet:** enforce ownership, inventory, and grant cleanup boundaries ([9818f17](https://github.com/langchain-ai/langsmith-javascript/commit/9818f1769e04bbd1f8b469ad2f3a163cfc2c3c63))
+* **sdk:** exclude replica endpoints from trace metadata ([e06227c](https://github.com/langchain-ai/langsmith-javascript/commit/e06227c9a94549135ada4aecafd21b215598e3a1))
+
+
+### Documentation
+
+* use v2 filters in query API references ([5dcbacb](https://github.com/langchain-ai/langsmith-javascript/commit/5dcbacb80337d2c811c6054a7796a09f9ce862aa))
+
+
+### Build System
+
+* **deps-dev:** bump vite from 7.3.7 to 7.3.8 in /sdks/javascript ([895d7f6](https://github.com/langchain-ai/langsmith-javascript/commit/895d7f639df2d63b98fda2e4d9618577ddd342bc))
+* **deps:** bump vite from 8.3.4 to 8.3.7 in /sdks/javascript/internal/environment_tests/test-exports-vite ([ed1d678](https://github.com/langchain-ai/langsmith-javascript/commit/ed1d678dfd0a0a48d75fe115c071406b872d380b))
+
 ## [0.16.1](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.0...v0.16.1) (2026-12-17)
 
 
