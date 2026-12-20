@@ -117,6 +117,10 @@ export namespace VolumeResponse {
   export interface Attachment {
     mount_path?: string;
 
+    /**
+     * @deprecated ReadOnly reports whether the volume is mounted read-only.
+     * Deprecated: multi-sandbox access is moving to volume-level access_mode.
+     */
     read_only?: boolean;
 
     sandbox_id?: string;

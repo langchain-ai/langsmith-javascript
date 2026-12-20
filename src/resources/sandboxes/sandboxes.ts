@@ -1434,6 +1434,10 @@ export namespace SandboxResponse {
   export interface Volume {
     mount_path?: string;
 
+    /**
+     * @deprecated ReadOnly reports whether the volume is mounted read-only.
+     * Deprecated: multi-sandbox access is moving to volume-level access_mode.
+     */
     read_only?: boolean;
 
     volume_id?: string;

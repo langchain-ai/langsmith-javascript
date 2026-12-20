@@ -443,7 +443,8 @@ export namespace BoxCreateParams {
     volume: string;
 
     /**
-     * ReadOnly mounts the volume read-only; many sandboxes may do so at once.
+     * @deprecated ReadOnly mounts the volume read-only; many sandboxes may do so at
+     * once. Deprecated: multi-sandbox access is moving to volume-level access_mode.
      */
     read_only?: boolean;
   }
