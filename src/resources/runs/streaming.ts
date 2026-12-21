@@ -157,8 +157,8 @@ export interface StreamingQueryV2Params {
   max_feedback_modified_at?: string;
 
   /**
-   * Body param: `max_start_time` is the upper bound for run `start_time` (RFC3339).
-   * Defaults to now.
+   * Body param: `max_start_time` is the exclusive upper bound for run `start_time`
+   * (RFC3339). Defaults to now.
    */
   max_start_time?: string;
 
@@ -172,8 +172,9 @@ export interface StreamingQueryV2Params {
   min_feedback_modified_at?: string;
 
   /**
-   * Body param: `min_start_time` is the lower bound for run `start_time` (RFC3339).
-   * Defaults to 1 day ago.
+   * Body param: `min_start_time` is the inclusive lower bound for run `start_time`
+   * (RFC3339). Defaults to 1 day ago. The window from `min_start_time` to
+   * `max_start_time` can span at most 401 days.
    */
   min_start_time?: string;
 
