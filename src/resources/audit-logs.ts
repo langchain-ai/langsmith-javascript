@@ -968,7 +968,8 @@ export namespace AuditLogListResponse {
         agent_access_token?: Enrichments.AgentAccessToken | null;
 
         /**
-         * Agent a request was refused or flagged for, and how the request named it.
+         * Agent a request was refused or flagged for, or ran as, and how the request named
+         * it.
          */
         agent_check?: Enrichments.AgentCheck | null;
 
@@ -1124,17 +1125,20 @@ export namespace AuditLogListResponse {
         }
 
         /**
-         * Agent a request was refused or flagged for, and how the request named it.
+         * Agent a request was refused or flagged for, or ran as, and how the request named
+         * it.
          */
         export interface AgentCheck {
           /**
            * agent_disabled: a workspace admin disabled the agent. agent_mismatch: the
-           * request's agent access token names another agent than its API key.
+           * request's agent access token names another agent than its API key. agent_found:
+           * the request ran as the agent its agent service account belongs to.
            */
           outcome: string;
 
           /**
            * How the request named the agent: key (an API key bound to the agent),
+           * agent_service_account (a federated login as the agent's service account),
            * access_token, or fleet_agent. For a refused token request, how the agent proved
            * itself, as in ls_proof.
            */
