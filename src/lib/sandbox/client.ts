@@ -26,6 +26,8 @@ import type {
   ListSnapshotsOptions,
   ResourceStatus,
   SandboxClientConfig,
+  DeprecatedSandboxClientConfig,
+  ExecTransport,
   SandboxData,
   Snapshot,
   StartSandboxOptions,
@@ -403,6 +405,12 @@ export class Sandboxes extends GeneratedSandboxes {
   private _sandboxIds = new Map<string, string>();
   private _clientAuth?: ClientSandboxAuth;
   private _lsClient: Client;
+  /**
+   * How commands run. Commands stream over SSE; only the deprecated
+   * `SandboxClient` can use the exec WebSocket.
+   * @internal
+   */
+  _execTransport: ExecTransport = "sse";
 
   constructor(config: SandboxClientConfig = {}) {
     // A passed client brings its own credentials; the environment is read for one constructed here.
@@ -507,12 +515,18 @@ export class Sandboxes extends GeneratedSandboxes {
   /**
    * Internal fetch method that adds authentication headers.
    *
-   * Uses AsyncCaller to handle retries for transient failures
-   * (network errors, 5xx, 429).
+   * Uses AsyncCaller to retry network failures, unless `retry` is false:
+   * a request that must not be repeated, like a stdin write, is sent once.
    *
    * @internal
    */
-  async _fetch(url: string, init: RequestInit = {}): Promise<Response> {
+  async _fetch(
+    url: string,
+    init: RequestInit = {},
+    { retry = true }: { retry?: boolean } = {},
+  ): Promise<Response> {
+    const call = (fn: () => Promise<Response>) =>
+      retry ? this._caller.call(fn) : fn();
     const headers = new Headers(init.headers);
     if (this._apiKey) {
       headers.set("X-Api-Key", this._apiKey);
@@ -524,14 +538,14 @@ export class Sandboxes extends GeneratedSandboxes {
     }
     const clientAuth = this._apiKey ? undefined : this._clientAuth;
     if (!clientAuth) {
-      return this._caller.call(() =>
+      return call(() =>
         this._fetchImpl(url, {
           ...init,
           headers,
         }),
       );
     }
-    return this._caller.call(async () => {
+    return call(async () => {
       // Read for each attempt: a profile's token expires in minutes.
       const attemptHeaders = new Headers(headers);
       const auth = await clientAuth.headersFor(url, headers, init.signal);
@@ -1624,6 +1638,9 @@ export class Sandboxes extends GeneratedSandboxes {
  * kept so existing code keeps working: every option and method behaves as
  * before. It gets no new features and warns once per process.
  *
+ * It runs commands over the exec WebSocket unless constructed with
+ * `execTransport: "sse"`; `client.sandboxes` always streams them over SSE.
+ *
  * @deprecated Use `client.sandboxes` on the main LangSmith `Client`.
  *
  * @example
@@ -1638,7 +1655,7 @@ export class Sandboxes extends GeneratedSandboxes {
  * ```
  */
 export class SandboxClient extends Sandboxes {
-  constructor(config: SandboxClientConfig = {}) {
+  constructor(config: DeprecatedSandboxClientConfig = {}) {
     warnOnce(
       "SandboxClient is deprecated and will be removed in a future major release. " +
         "Use client.sandboxes on the main LangSmith Client instead: it has the same " +
@@ -1648,7 +1665,16 @@ export class SandboxClient extends Sandboxes {
         code: "LANGSMITH_DEPRECATED_SANDBOX_CLIENT",
       },
     );
-    super(config);
+    const { execTransport = "websocket", ...rest } = config;
+    if (execTransport !== "websocket" && execTransport !== "sse") {
+      throw new Error(
+        `execTransport must be "websocket" or "sse", got ${JSON.stringify(
+          execTransport,
+        )}`,
+      );
+    }
+    super(rest);
+    this._execTransport = execTransport;
   }
 
   protected get _label(): string {

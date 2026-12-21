@@ -339,11 +339,29 @@ export interface SandboxClientConfig {
   maxConcurrency?: number;
   /**
    * Optional default headers attached to every request on this client,
-   * including the data-plane `/execute` HTTP endpoint and the `/execute/ws`
-   * WebSocket upgrade. Use this to pass additional auth headers
+   * including command execution. Use this to pass additional auth headers
    * (e.g. `X-Service-Key`).
    */
   headers?: Record<string, string>;
+}
+
+/**
+ * How a client runs sandbox commands: `"sse"` streams them over Server-Sent
+ * Events, `"websocket"` over the exec WebSocket.
+ */
+export type ExecTransport = "sse" | "websocket";
+
+/**
+ * Options for the deprecated `SandboxClient`.
+ */
+export interface DeprecatedSandboxClientConfig extends SandboxClientConfig {
+  /**
+   * How commands run. `"websocket"` (the default) uses the exec WebSocket,
+   * which needs the optional `ws` package and is the only transport with a
+   * PTY. `"sse"` streams commands over Server-Sent Events, as
+   * `client.sandboxes` always does.
+   */
+  execTransport?: ExecTransport;
 }
 
 /**
@@ -465,17 +483,15 @@ export interface RunOptions {
   /**
    * Client-assigned command ID. Executing with an existing command ID
    * re-attaches to that command (get-or-create) instead of starting a
-   * new one. Only used by the WebSocket path.
+   * new one.
    */
   commandId?: string;
   /**
    * Callback invoked with each stdout chunk during streaming execution.
-   * When provided, WebSocket streaming is used.
    */
   onStdout?: (data: string) => void;
   /**
    * Callback invoked with each stderr chunk during streaming execution.
-   * When provided, WebSocket streaming is used.
    */
   onStderr?: (data: string) => void;
   /**
@@ -497,7 +513,8 @@ export interface RunOptions {
   /**
    * If true, allocate a pseudo-terminal (PTY) for the command.
    * Useful for commands that require a TTY (e.g., interactive programs,
-   * commands that use terminal control codes). Defaults to false.
+   * commands that use terminal control codes). Defaults to false. Needs the
+   * exec WebSocket, which only the deprecated `SandboxClient` uses.
    */
   pty?: boolean;
 }

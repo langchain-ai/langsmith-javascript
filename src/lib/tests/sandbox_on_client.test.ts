@@ -13,7 +13,6 @@ import {
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { WsMessage } from "../sandbox/types.js";
 
 const runWsStream = jest.fn<any>();
 const reconnectWsStream = jest.fn<any>();
@@ -50,13 +49,16 @@ const BOX = {
 
 type Seen = { url: string; headers: Headers };
 
-function emptyStream(): AsyncIterableIterator<WsMessage> {
-  return {
-    next: async () => ({ value: undefined as never, done: true }),
-    [Symbol.asyncIterator]() {
-      return this;
-    },
-  };
+const RESUME = `${BOX.dataplane_url}/execute/stream/resume`;
+
+const STARTED = 'event: started\ndata: {"command_id":"cmd-1","pid":7}\n\n';
+const EXIT = 'event: exit\ndata: {"exit_code":0}\n\n';
+
+/** An exec stream that reattaches to the command and sees it exit. */
+function execStream(body = STARTED + EXIT): Response {
+  return new Response(body, {
+    headers: { "Content-Type": "text/event-stream" },
+  });
 }
 
 describe("client.sandboxes", () => {
@@ -64,6 +66,8 @@ describe("client.sandboxes", () => {
   const originalFetch = globalThis.fetch;
   let tempDir: string;
   let seen: Seen[];
+  // Exec stream bodies to answer with, in turn, before the default.
+  let execReplies: string[];
   let renewals: number;
 
   const keyClient = () =>
@@ -106,6 +110,7 @@ describe("client.sandboxes", () => {
     // Never the developer's own profile.
     process.env.LANGSMITH_CONFIG_FILE = path.join(tempDir, "config.json");
     seen = [];
+    execReplies = [];
     renewals = 0;
     runWsStream.mockReset();
     reconnectWsStream.mockReset();
@@ -133,6 +138,9 @@ describe("client.sandboxes", () => {
         headers: new Headers(init?.headers ?? input.headers),
       });
       if (url.endsWith("/boxes/box")) return json(BOX);
+      if (url.includes("/execute/stream/")) {
+        return execStream(execReplies.shift());
+      }
       return json({ sandboxes: [BOX] });
     }) as typeof fetch;
   });
@@ -204,22 +212,21 @@ describe("client.sandboxes", () => {
       headers: { Authorization: "Bearer caller-token" },
       fetchOptions: { headers: { "X-Tenant-Id": "workspace-2" } },
     });
-    reconnectWsStream.mockImplementation(() => [emptyStream(), null]);
 
     const sandbox = await client.sandboxes.getSandbox("box");
-    await sandbox.reconnect("cmd-1");
+    await (
+      await sandbox.reconnect("cmd-1")
+    ).result;
 
-    const request = seen.find((r) => r.url.endsWith("/boxes/box"));
-    expect(request?.headers.get("authorization")).toBe("Bearer caller-token");
-    expect(request?.headers.get("x-tenant-id")).toBe("workspace-2");
-    const { headers } = reconnectWsStream.mock.calls[0][3] as {
-      headers: Record<string, string>;
-    };
-    expect(headers.Authorization).toBe("Bearer caller-token");
-    expect(headers["X-Tenant-Id"]).toBe("workspace-2");
+    for (const url of [`${SANDBOX_API}/boxes/box`, RESUME]) {
+      const request = seen.find((r) => r.url === url);
+      expect(request?.headers.get("authorization")).toBe("Bearer caller-token");
+      expect(request?.headers.get("x-tenant-id")).toBe("workspace-2");
+    }
+    expect(reconnectWsStream).not.toHaveBeenCalled();
   });
 
-  it("keeps its own key over a caller header, and other headers out of handshakes", async () => {
+  it("keeps its own key over a caller header when running commands", async () => {
     const client = new Client({
       apiUrl: API,
       apiKey: "client-key",
@@ -231,37 +238,35 @@ describe("client.sandboxes", () => {
         "X-Extra": "1",
       },
     });
-    reconnectWsStream.mockImplementation(() => [emptyStream(), null]);
 
     const sandbox = await client.sandboxes.getSandbox("box");
-    await sandbox.reconnect("cmd-1");
+    await (
+      await sandbox.reconnect("cmd-1")
+    ).result;
 
-    const { headers } = reconnectWsStream.mock.calls[0][3] as {
-      headers: Record<string, string>;
-    };
-    expect(headers).toEqual({
-      "X-Api-Key": "client-key",
-      "X-Tenant-Id": "workspace-1",
-    });
+    const resume = seen.find((r) => r.url === RESUME);
+    expect(resume?.headers.get("x-api-key")).toBe("client-key");
+    expect(resume?.headers.get("x-tenant-id")).toBe("workspace-1");
   });
 
-  it("reads a profile's token for every request and handshake", async () => {
+  it("reads a profile's token for every request", async () => {
     signIn(-5);
     const client = new Client({ autoBatchTracing: false });
-    reconnectWsStream.mockImplementation(() => [emptyStream(), null]);
 
     const sandbox = await client.sandboxes.getSandbox("box");
-    await sandbox.reconnect("cmd-1");
-    await sandbox.reconnect("cmd-1");
+    await (
+      await sandbox.reconnect("cmd-1")
+    ).result;
+    await (
+      await sandbox.reconnect("cmd-1")
+    ).result;
 
     const request = seen.find((r) => r.url.endsWith("/boxes/box"));
     const sent = [
       request?.headers.get("authorization"),
-      ...reconnectWsStream.mock.calls.map(
-        (call) =>
-          (call[3] as { headers: Record<string, string> }).headers
-            .Authorization,
-      ),
+      ...seen
+        .filter((r) => r.url === RESUME)
+        .map((r) => r.headers.get("authorization")),
     ];
     expect(sent).toHaveLength(3);
     expect(new Set(sent).size).toBe(3);
@@ -270,17 +275,55 @@ describe("client.sandboxes", () => {
     expect(seen.every((r) => !r.headers.has("x-api-key"))).toBe(true);
   });
 
-  it("signs the handshake with the client's key", async () => {
+  it("runs commands over SSE, never the WebSocket", async () => {
     const sandbox = await keyClient().sandboxes.getSandbox("box");
-    reconnectWsStream.mockImplementation(() => [emptyStream(), null]);
 
-    await sandbox.reconnect("cmd-1");
+    const result = await sandbox.run("true");
 
-    const { headers } = reconnectWsStream.mock.calls[0][3] as {
-      headers: Record<string, string>;
-    };
-    expect(headers["X-Api-Key"]).toBe("client-key");
-    expect(headers["X-Tenant-Id"]).toBe("workspace-1");
+    expect(result.exit_code).toBe(0);
+    const start = seen.find((r) => r.url.endsWith("/execute/stream/start"));
+    expect(start?.headers.get("x-api-key")).toBe("client-key");
+    expect(start?.headers.get("x-tenant-id")).toBe("workspace-1");
+    expect(runWsStream).not.toHaveBeenCalled();
+  });
+
+  it("keeps the result of a command whose output loop broke early", async () => {
+    const stdout = (offset: number, text: string) =>
+      `event: stdout\ndata: ${JSON.stringify({
+        offset,
+        data: Buffer.from(text).toString("base64"),
+      })}\n\n`;
+    execReplies.push(
+      STARTED + stdout(0, "Ready\n") + stdout(6, "more"),
+      STARTED + stdout(6, "more") + EXIT,
+    );
+    const sandbox = await keyClient().sandboxes.getSandbox("box");
+    const handle = await sandbox.run("serve", {
+      wait: false,
+      commandId: "cmd-1",
+    });
+
+    for await (const chunk of handle) {
+      if (chunk.data.includes("Ready")) break;
+    }
+    const result = await handle.result;
+
+    expect(result).toEqual({ stdout: "Ready\nmore", stderr: "", exit_code: 0 });
+    const resume = seen.find((r) => r.url === RESUME);
+    expect(resume).toBeDefined();
+  });
+
+  it("refuses a PTY, which only the exec WebSocket has", async () => {
+    const sandbox = await keyClient().sandboxes.getSandbox("box");
+
+    await expect(sandbox.run("bash", { pty: true })).rejects.toThrow(
+      /SandboxClient/,
+    );
+  });
+
+  it("takes no exec transport", () => {
+    // @ts-expect-error Only the deprecated SandboxClient chooses one.
+    new Sandboxes({ client: keyClient(), execTransport: "websocket" });
   });
 
   describe("the deprecated SandboxClient", () => {
@@ -302,6 +345,53 @@ describe("client.sandboxes", () => {
       });
       expect(first).toBeInstanceOf(Sandboxes);
       expect(String(first)).toContain("LangSmithSandboxClient");
+    });
+
+    it("runs commands over the exec WebSocket by default", async () => {
+      jest.spyOn(process, "emitWarning").mockImplementation(() => {});
+      runWsStream.mockImplementation(() => [
+        (async function* () {
+          yield { type: "started", command_id: "cmd-1" };
+          yield { type: "exit", exit_code: 0 };
+        })(),
+        null,
+      ]);
+      const sandbox = await new SandboxClient({
+        apiEndpoint: SANDBOX_API,
+        apiKey: "the-key",
+      }).getSandbox("box");
+
+      await sandbox.run("true");
+
+      expect(runWsStream).toHaveBeenCalledTimes(1);
+      expect(seen.some((r) => r.url.includes("/execute/stream/"))).toBe(false);
+    });
+
+    it("runs commands over SSE when asked", async () => {
+      jest.spyOn(process, "emitWarning").mockImplementation(() => {});
+      const sandbox = await new SandboxClient({
+        apiEndpoint: SANDBOX_API,
+        apiKey: "the-key",
+        execTransport: "sse",
+      }).getSandbox("box");
+
+      const result = await sandbox.run("true");
+
+      expect(result.exit_code).toBe(0);
+      const start = seen.find((r) => r.url.endsWith("/execute/stream/start"));
+      expect(start?.headers.get("x-api-key")).toBe("the-key");
+      expect(runWsStream).not.toHaveBeenCalled();
+    });
+
+    it("rejects an unknown exec transport", () => {
+      jest.spyOn(process, "emitWarning").mockImplementation(() => {});
+      expect(
+        () =>
+          new SandboxClient({
+            apiKey: "the-key",
+            execTransport: "grpc" as "sse",
+          }),
+      ).toThrow(/execTransport/);
     });
 
     it("is not what client.sandboxes warns about", async () => {

@@ -6,7 +6,6 @@
  */
 
 import type { ExecutionResult, OutputChunk, WsMessage } from "./types.js";
-import type { WSStreamControl } from "./ws_execute.js";
 import type { Sandbox } from "./sandbox.js";
 import { addSandboxMetadata } from "./tracing.js";
 import {
@@ -40,6 +39,27 @@ function acknowledgesReconnect(
 }
 
 /**
+ * The handle's stream ended without the command's exit. An SSE stream ends
+ * that way only when a consumer that stopped iterating closed it, which a
+ * new stream from the same offsets picks up from.
+ */
+class StreamEndedWithoutExitError extends LangSmithSandboxConnectionError {}
+
+/**
+ * Steers the command a handle streams: the exec WebSocket's control, or the
+ * SSE stream's, which resumes itself after a broken connection.
+ * @internal
+ */
+export interface StreamControl {
+  readonly killed: boolean;
+  readonly resumesItself?: boolean;
+  close?(): void;
+  sendKill(): void | Promise<void>;
+  sendInput(data: string): void | Promise<void>;
+  sendCloseStdin(): void | Promise<void>;
+}
+
+/**
  * Async handle to a running command with streaming output and auto-reconnect.
  *
  * Async iterable, yielding OutputChunk objects (stdout and stderr interleaved
@@ -50,6 +70,9 @@ function acknowledgesReconnect(
  * - Server hot-reload (1001 Going Away): reconnect immediately
  * - Network error / unexpected close:    reconnect with exponential backoff
  * - User called kill():                  do NOT reconnect (propagate error)
+ *
+ * A command streamed over SSE resumes its own stream, so the handle does not
+ * reconnect it again.
  *
  * @example
  * ```typescript
@@ -69,7 +92,7 @@ export class CommandHandle {
   static BACKOFF_MAX = 8.0; // seconds
 
   private _stream: AsyncIterableIterator<WsMessage>;
-  private _control: WSStreamControl | null;
+  private _control: StreamControl | null;
   private _sandbox: Sandbox;
   private _commandId: string | null = null;
   private _pid: number | null = null;
@@ -91,7 +114,7 @@ export class CommandHandle {
   /** @internal */
   constructor(
     messageStream: AsyncIterableIterator<WsMessage>,
-    control: WSStreamControl | null,
+    control: StreamControl | null,
     sandbox: Sandbox,
     options?: {
       commandId?: string;
@@ -187,7 +210,7 @@ export class CommandHandle {
   /**
    * Iterate over output chunks from the current stream (no reconnect).
    */
-  private async *_iterStream(): AsyncIterableIterator<OutputChunk> {
+  private async *_iterStream(): AsyncIterableIterator<[OutputChunk, number]> {
     await this._ensureStarted();
     if (this._closed || this._exhausted) return;
 
@@ -209,7 +232,12 @@ export class CommandHandle {
         } else {
           this._stderrParts.push(msg.data as string);
         }
-        yield chunk;
+        // The SSE stream reports the raw byte offset its data ends at; the
+        // WebSocket's offsets match the text's own UTF-8 length.
+        const end =
+          (msg.end_offset as number | undefined) ??
+          chunk.offset + new TextEncoder().encode(chunk.data).length;
+        yield [chunk, end];
       } else if (msgType === "exit") {
         this._result = {
           stdout: this._stdoutParts.join(""),
@@ -221,7 +249,7 @@ export class CommandHandle {
       }
     }
     if (!this._closed) {
-      throw new LangSmithSandboxConnectionError(
+      throw new StreamEndedWithoutExitError(
         "Command stream ended without exit message",
       );
     }
@@ -262,15 +290,13 @@ export class CommandHandle {
           this._exhausted = false;
           needsReconnect = false;
         }
-        for await (const chunk of this._iterStream()) {
+        for await (const [chunk, end] of this._iterStream()) {
           this._reconnectAttempts = 0; // Reset on successful data
           if (chunk.stream === "stdout") {
-            this._lastStdoutOffset =
-              chunk.offset + new TextEncoder().encode(chunk.data).length;
+            this._lastStdoutOffset = end;
             this._onStdout?.(chunk.data);
           } else {
-            this._lastStderrOffset =
-              chunk.offset + new TextEncoder().encode(chunk.data).length;
+            this._lastStderrOffset = end;
             this._onStderr?.(chunk.data);
           }
           // Each resumption runs in the consumer's current context.
@@ -285,7 +311,17 @@ export class CommandHandle {
           throw e;
         }
 
-        if (this._closed || (this._control && this._control.killed)) {
+        // A stream that resumes itself has already spent its own retries
+        // when it fails; one that only ended was closed by a consumer that
+        // stopped iterating, and is picked up again from its offsets.
+        const resumesItself = this._control?.resumesItself ?? false;
+        const reopen =
+          resumesItself && e instanceof StreamEndedWithoutExitError;
+        if (
+          this._closed ||
+          (this._control &&
+            (this._control.killed || (resumesItself && !reopen)))
+        ) {
           throw e;
         }
 
@@ -297,22 +333,24 @@ export class CommandHandle {
         }
 
         const isHotReload = e instanceof LangSmithSandboxServerReloadError;
-        const delay = isHotReload
-          ? 0
-          : Math.min(
-              CommandHandle.BACKOFF_BASE * 2 ** (this._reconnectAttempts - 1),
-              CommandHandle.BACKOFF_MAX,
-            );
+        const delay =
+          isHotReload || reopen
+            ? 0
+            : Math.min(
+                CommandHandle.BACKOFF_BASE * 2 ** (this._reconnectAttempts - 1),
+                CommandHandle.BACKOFF_MAX,
+              );
         const elapsed = (performance.now() - this._startedAt) / 1000;
-        console.warn(
-          `Sandbox command ${String(
-            this._commandId,
-          )} lost its connection ${elapsed.toFixed(
-            1,
-          )}s in; reattaching (attempt ${this._reconnectAttempts}/${
-            CommandHandle.MAX_AUTO_RECONNECTS
-          }, delay ${delay.toFixed(1)}s). ${e.name}: ${e.message}`,
-        );
+        if (!reopen)
+          console.warn(
+            `Sandbox command ${String(
+              this._commandId,
+            )} lost its connection ${elapsed.toFixed(
+              1,
+            )}s in; reattaching (attempt ${this._reconnectAttempts}/${
+              CommandHandle.MAX_AUTO_RECONNECTS
+            }, delay ${delay.toFixed(1)}s). ${e.name}: ${e.message}`,
+          );
         if (delay > 0) {
           await new Promise((r) => setTimeout(r, delay * 1000));
         }
@@ -332,17 +370,23 @@ export class CommandHandle {
    * The server kills the entire process group. The stream will
    * subsequently yield an exit message with a non-zero exit code.
    */
-  kill(): void {
+  async kill(): Promise<void> {
     addSandboxMetadata(this._sandbox.id);
     if (this._control) {
-      this._control.sendKill();
+      await this._control.sendKill();
     }
   }
 
   /**
    * Write data to the command's stdin.
+   *
+   * Over SSE each write is its own request; the promise settles once the
+   * process has read the data, and rejects if it could not. The sandbox
+   * holds about 1 MiB of output the handle has not read, and a process
+   * blocked writing past that stops reading its stdin, so read the output
+   * while awaiting input that makes the process write that much.
    */
-  sendInput(data: string): void {
+  sendInput(data: string): Promise<void> {
     addSandboxMetadata(this._sandbox.id);
     if (this._stdinClosed) {
       throw new LangSmithSandboxOperationError(
@@ -352,9 +396,9 @@ export class CommandHandle {
         "sendInput",
       );
     }
-    if (this._control) {
-      this._control.sendInput(data);
-    }
+    // The closed-stdin check above throws synchronously; only the write
+    // itself is awaited.
+    return Promise.resolve(this._control?.sendInput(data));
   }
 
   /**
@@ -364,11 +408,11 @@ export class CommandHandle {
    * terminal file descriptor and there is no write end to close -- send an
    * EOT byte (0x04) with {@link sendInput} instead.
    */
-  closeInput(): void {
+  async closeInput(): Promise<void> {
     addSandboxMetadata(this._sandbox.id);
     if (this._pty || this._stdinClosed) return;
     this._stdinClosed = true;
-    this._control?.sendCloseStdin();
+    await this._control?.sendCloseStdin();
   }
 
   /** Close the command stream connection without killing the command. */

@@ -366,3 +366,38 @@ export class LangSmithSandboxTokenVerificationError extends LangSmithSandboxErro
     this.name = "LangSmithSandboxTokenVerificationError";
   }
 }
+
+/**
+ * Raise the exception for an exec error message, from either exec transport.
+ */
+export function raiseForExecError(
+  msg: Record<string, unknown>,
+  commandId = "",
+): never {
+  const errorType = (msg.error_type as string | undefined) ?? "CommandError";
+  const errorMsg = (msg.error as string | undefined) ?? "Unknown error";
+
+  if (errorType === "CommandTimeout") {
+    throw new LangSmithCommandTimeoutError(errorMsg);
+  }
+  if (errorType === "CommandNotFound") {
+    throw new LangSmithSandboxOperationError(
+      commandId ? `Command not found: ${commandId}` : errorMsg,
+      commandId ? "reconnect" : "command",
+      errorType,
+    );
+  }
+  if (errorType === "SessionExpired") {
+    throw new LangSmithSandboxOperationError(
+      commandId ? `Session expired: ${commandId}` : errorMsg,
+      commandId ? "reconnect" : "command",
+      errorType,
+    );
+  }
+
+  throw new LangSmithSandboxOperationError(
+    errorMsg,
+    commandId ? "reconnect" : "command",
+    errorType,
+  );
+}

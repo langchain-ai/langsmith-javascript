@@ -454,12 +454,21 @@ try {
 }
 ```
 
-## Streaming Execution (WebSocket)
+## Streaming Execution
 
-For long-running commands, you can stream output in real-time using WebSocket-based execution. This requires the optional `ws` package:
+`sandbox.run()` streams commands over Server-Sent Events and plain HTTP
+requests: streaming output, stdin, `kill()`, `timeout: 0` and
+`killOnDisconnect` all work over them, but `pty: true` is not supported.
 
-```bash
-npm install ws
+The deprecated `SandboxClient` runs commands over the exec WebSocket instead,
+which needs the optional `ws` package and is the only transport with a PTY.
+Construct it with `execTransport: "sse"` to stream over SSE as
+`client.sandboxes` does:
+
+```typescript
+import { SandboxClient } from "langsmith/sandbox";
+
+const sandboxes = new SandboxClient({ execTransport: "sse" });
 ```
 
 ### Stream with callbacks
@@ -502,22 +511,39 @@ console.log(`Exit code: ${result.exit_code}`);
 ### Sending stdin and killing commands
 
 ```typescript
-const handle = await sandbox.run("python -i", { wait: false });
+// stdin is closed by default; keep it open to write to it
+const handle = await sandbox.run("python -i", {
+  wait: false,
+  closeInput: false,
+});
 
 // Send input to stdin
-handle.sendInput("print(2 + 2)\n");
-handle.sendInput("exit()\n");
+await handle.sendInput("print(2 + 2)\n");
+await handle.sendInput("exit()\n");
 
 for await (const chunk of handle) {
   process.stdout.write(chunk.data);
 }
 ```
 
+Each `sendInput()` settles once the process has read the input. The sandbox
+holds about 1 MiB of output the handle has not read, and a process blocked
+writing past that stops reading its stdin, so read the output while sending
+input that makes the command write that much:
+
+```typescript
+const handle = await sandbox.run("cat", { wait: false, closeInput: false });
+const output = handle.result;
+await handle.sendInput(bigInput);
+await handle.closeInput();
+console.log((await output).stdout.length);
+```
+
 ```typescript
 const handle = await sandbox.run("sleep 300", { wait: false });
 
 // Kill the running command
-handle.kill();
+await handle.kill();
 
 const result = await handle.result;
 console.log(result.exit_code); // non-zero
@@ -537,7 +563,7 @@ for await (const chunk of newHandle) {
 }
 ```
 
-> **Note:** When `wait` is `true` (default) with no callbacks, `run()` automatically tries WebSocket first and falls back to HTTP POST if the `ws` package is not installed or the server doesn't support it.
+> **Note:** With the deprecated `SandboxClient` over the exec WebSocket, a blocking `run()` without callbacks falls back to HTTP POST when the `ws` package is not installed.
 
 ## Command Lifecycle & TTL
 
@@ -604,7 +630,10 @@ try {
 
 By default, commands continue running after a client disconnects and can be
 reconnected to later. Set `killOnDisconnect: true` to kill the command
-immediately when the last client disconnects:
+when the last client disconnects. Over SSE the command is killed once no
+stream has been open for 30 seconds; the SDK resumes only as output is read,
+so output left unread for 30 seconds after the sandbox asks for an ack also
+kills it.
 
 ```typescript
 const sandbox = await sandboxes.createSandbox(snapshot.id);
@@ -619,7 +648,7 @@ try {
     process.stdout.write(chunk.data);
     if (chunk.data.includes("Ready")) break;
   }
-  // Command is killed here when iteration stops and the WS disconnects
+  // Command is killed once iteration stops and the stream disconnects
 } finally {
   await sandbox.delete();
 }
@@ -655,9 +684,11 @@ try {
 ## PTY (Pseudo-Terminal)
 
 Set `pty: true` to allocate a pseudo-terminal for the command. This is useful
-for interactive programs and commands that detect terminal capabilities:
+for interactive programs and commands that detect terminal capabilities. A PTY
+needs the exec WebSocket, which only the deprecated `SandboxClient` uses:
 
 ```typescript
+const sandboxes = new SandboxClient();
 const sandbox = await sandboxes.createSandbox(snapshot.id);
 try {
   // Run an interactive Python REPL with PTY
@@ -1047,9 +1078,9 @@ try {
 | `cwd?`              | Working directory                                                                                                                 |
 | `shell?`            | Shell to use (default: `"/bin/bash"`)                                                                                             |
 | `wait?`             | Wait for completion (default: `true`). When `false`, returns `CommandHandle`                                                      |
-| `onStdout?`         | Callback invoked with each stdout chunk (triggers WS streaming)                                                                   |
-| `onStderr?`         | Callback invoked with each stderr chunk (triggers WS streaming)                                                                   |
+| `onStdout?`         | Callback invoked with each stdout chunk                                                                                           |
+| `onStderr?`         | Callback invoked with each stderr chunk                                                                                           |
 | `idleTimeout?`      | Idle timeout in seconds (default: 300). Set to -1 for no timeout. Kills the command if no clients are connected for this duration |
 | `killOnDisconnect?` | If true, kill the command immediately when the last client disconnects (default: false)                                           |
 | `ttlSeconds?`       | How long a finished command's session is kept for reconnection (default: 600). Set to -1 to keep indefinitely                     |
-| `pty?`              | Allocate a pseudo-terminal (default: false). Merges stderr into stdout                                                            |
+| `pty?`              | Allocate a pseudo-terminal (default: false). Merges stderr into stdout. Needs the deprecated `SandboxClient`'s WebSocket          |

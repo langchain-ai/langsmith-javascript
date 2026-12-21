@@ -48,6 +48,7 @@ import {
   remainingBudget,
   runWsStream,
 } from "./ws_execute.js";
+import { resumeSseStream, runSseStream, startPayload } from "./sse_execute.js";
 
 /**
  * Represents an active sandbox for running commands and file operations.
@@ -182,12 +183,10 @@ export class Sandbox {
   /**
    * Execute a command in the sandbox.
    *
-   * When `wait` is true (default) and no streaming callbacks are provided,
-   * uses WebSocket, falling back to HTTP POST only when the optional `ws`
-   * package isn't installed.
-   *
-   * When `wait` is false or streaming callbacks are provided, uses WebSocket
-   * (required). Returns a CommandHandle for streaming output.
+   * Commands stream over Server-Sent Events. The deprecated `SandboxClient`
+   * uses the exec WebSocket instead unless constructed with
+   * `execTransport: "sse"`; there a blocking run without callbacks falls
+   * back to HTTP POST when the optional `ws` package isn't installed.
    *
    * @param command - Shell command to execute.
    * @param options - Execution options.
@@ -245,6 +244,20 @@ export class Sandbox {
     const hasCallbacks = onStdout !== undefined || onStderr !== undefined;
     assertRunConfigNotCombined(restOptions);
     const closeStdin = resolveCloseInput(closeInput, pty ?? false);
+
+    if (this._client._execTransport === "sse") {
+      const handle = await this._runSse(command, {
+        ...restOptions,
+        idleTimeout,
+        killOnDisconnect,
+        ttlSeconds,
+        pty,
+        closeInput: closeStdin,
+        onStdout,
+        onStderr,
+      });
+      return wait ? handle.result : handle;
+    }
 
     if (!wait || hasCallbacks) {
       // WebSocket required for streaming / non-blocking
@@ -405,6 +418,62 @@ export class Sandbox {
   }
 
   /**
+   * Execute a command over the exec SSE stream.
+   * @internal
+   */
+  private async _runSse(
+    command: string,
+    options: Omit<RunOptions, "wait"> = {},
+  ): Promise<CommandHandle> {
+    const {
+      timeout = 60,
+      env,
+      cwd,
+      shell = "/bin/bash",
+      onStdout,
+      onStderr,
+      commandId,
+      idleTimeout = 300,
+      killOnDisconnect = false,
+      ttlSeconds = 600,
+      pty,
+      runConfig,
+      closeInput: closeStdin = false,
+    } = options;
+    if (pty) {
+      throw new Error(
+        "pty needs the exec WebSocket, which only the deprecated SandboxClient " +
+          'uses: run it with a SandboxClient constructed without execTransport: "sse".',
+      );
+    }
+    const dataplaneUrl = this.requireDataplaneUrl();
+    const payload = startPayload(command, {
+      commandId: commandId ?? uuid7(),
+      timeout,
+      shell,
+      idleTimeout,
+      ttlSeconds,
+      env,
+      cwd,
+      runConfig,
+      stdinOpen: !closeStdin,
+      killOnDisconnect,
+    });
+    const [stream, control] = runSseStream(
+      (url, init, opts) => this._client._fetch(url, init, opts),
+      dataplaneUrl,
+      payload,
+    );
+    const handle = new CommandHandle(stream, control, this, {
+      onStdout,
+      onStderr,
+      stdinClosed: closeStdin,
+    });
+    await handle._ensureStarted();
+    return handle;
+  }
+
+  /**
    * Execute a command via HTTP POST (blocking).
    * @internal
    */
@@ -477,6 +546,27 @@ export class Sandbox {
       pty = false,
     } = options;
     const dataplaneUrl = this.requireDataplaneUrl();
+
+    if (this._client._execTransport === "sse") {
+      if (pty) {
+        throw new Error(
+          "pty needs the exec WebSocket, which only the deprecated SandboxClient uses.",
+        );
+      }
+      const [stream, control] = resumeSseStream(
+        (url, init, opts) => this._client._fetch(url, init, opts),
+        dataplaneUrl,
+        commandId,
+        stdoutOffset,
+        stderrOffset,
+      );
+      return new CommandHandle(stream, control, this, {
+        commandId,
+        stdoutOffset,
+        stderrOffset,
+        stdinClosed,
+      });
+    }
 
     const defaultHeaders = this._client.getDefaultHeaders();
     const clientHeaders = {

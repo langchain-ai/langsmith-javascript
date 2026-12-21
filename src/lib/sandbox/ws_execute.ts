@@ -6,12 +6,11 @@
  */
 
 import {
-  LangSmithCommandTimeoutError,
   LangSmithSandboxConnectionError,
   LangSmithSandboxConnectTimeoutError,
-  LangSmithSandboxOperationError,
   LangSmithSandboxRetryableConnectionError,
   LangSmithSandboxServerReloadError,
+  raiseForExecError,
 } from "./errors.js";
 import type { WsMessage, WsRunOptions } from "./types.js";
 import { getLangSmithEnvironmentVariable } from "../utils/env.js";
@@ -236,32 +235,7 @@ export class WSStreamControl {
  * Raise the appropriate exception from a server error message.
  */
 export function raiseForWsError(msg: WsMessage, commandId = ""): never {
-  const errorType = (msg.error_type as string | undefined) ?? "CommandError";
-  const errorMsg = (msg.error as string | undefined) ?? "Unknown error";
-
-  if (errorType === "CommandTimeout") {
-    throw new LangSmithCommandTimeoutError(errorMsg);
-  }
-  if (errorType === "CommandNotFound") {
-    throw new LangSmithSandboxOperationError(
-      commandId ? `Command not found: ${commandId}` : errorMsg,
-      commandId ? "reconnect" : "command",
-      errorType,
-    );
-  }
-  if (errorType === "SessionExpired") {
-    throw new LangSmithSandboxOperationError(
-      commandId ? `Session expired: ${commandId}` : errorMsg,
-      commandId ? "reconnect" : "command",
-      errorType,
-    );
-  }
-
-  throw new LangSmithSandboxOperationError(
-    errorMsg,
-    commandId ? "reconnect" : "command",
-    errorType,
-  );
+  return raiseForExecError(msg, commandId);
 }
 
 // =============================================================================

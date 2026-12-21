@@ -99,6 +99,8 @@ export type {
   SandboxArchitecture,
   SandboxData,
   SandboxClientConfig,
+  DeprecatedSandboxClientConfig,
+  ExecTransport,
   RunOptions,
   CreateSandboxOptions,
   SandboxAccessControl,
