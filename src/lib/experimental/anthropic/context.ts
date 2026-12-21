@@ -110,8 +110,18 @@ export class StreamManager {
 
       this.namespaces["root"].extra.metadata.is_error = message.is_error;
       this.namespaces["root"].extra.metadata.num_turns = message.num_turns;
-      this.namespaces["root"].extra.metadata.session_id = message.session_id;
-      this.namespaces["root"].extra.metadata.thread_id = message.session_id;
+      const rootMetadata = this.namespaces["root"].extra.metadata;
+      const callerThread = rootMetadata.session_id ?? rootMetadata.thread_id;
+      if (callerThread == null) {
+        rootMetadata.session_id = message.session_id;
+        rootMetadata.thread_id = message.session_id;
+      } else {
+        // The caller chose the thread. LangSmith reads `session_id` before
+        // `thread_id`, so both carry it; Claude's session id is kept apart.
+        rootMetadata.session_id ??= callerThread;
+        rootMetadata.thread_id ??= callerThread;
+        rootMetadata.claude_session_id = message.session_id;
+      }
       this.namespaces["root"].extra.metadata.duration_ms = message.duration_ms;
       this.namespaces["root"].extra.metadata.duration_api_ms =
         message.duration_api_ms;

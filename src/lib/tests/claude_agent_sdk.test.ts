@@ -817,6 +817,38 @@ describe("wrapClaudeAgentSDK", () => {
     });
   });
 
+  test("keeps a thread_id given in the wrapper metadata", async () => {
+    const { client, callSpy } = mockClient();
+    const mockSDK = {
+      ...createMockSDK(),
+      query: async function* (
+        _params: MockQueryParams,
+      ): AsyncGenerator<MockSDKMessage, void, unknown> {
+        yield {
+          type: "result",
+          usage: { input_tokens: 10, output_tokens: 5 },
+          session_id: "session_abc123",
+        } as any;
+      },
+    };
+
+    const wrapped = wrapClaudeAgentSDK(mockSDK, {
+      client,
+      tracingEnabled: true,
+      metadata: { thread_id: "ticket-1" },
+    });
+    for await (const _ of wrapped.query({ prompt: "Test" })) {
+      // drain
+    }
+
+    const res = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+    expect(res.data["claude.conversation:0"].extra?.metadata).toMatchObject({
+      thread_id: "ticket-1",
+      session_id: "ticket-1",
+      claude_session_id: "session_abc123",
+    });
+  });
+
   test("extracts metadata from ResultMessage", async () => {
     const { client, callSpy } = mockClient();
     const mockSDK = {
