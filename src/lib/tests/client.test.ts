@@ -1739,68 +1739,86 @@ describe("Client", () => {
   });
 
   describe("env functions", () => {
-    it.each(["LANGSMITH_RUNS_ENDPOINTS", "LANGCHAIN_RUNS_ENDPOINTS"])(
-      "excludes %s from runtime metadata",
-      (name) => {
-        const env = jest.replaceProperty(process, "env", {
-          ...process.env,
-          [name]: JSON.stringify([
-            { api_url: "https://replica.example.invalid" },
-          ]),
+    it.each([
+      "LANGSMITH_RUNS_ENDPOINTS",
+      "LANGCHAIN_RUNS_ENDPOINTS",
+      "LANGSMITH_PI_RUNS_ENDPOINTS",
+      "LANGSMITH_SIGNING_JWKS",
+      "LANGSMITH_SANDBOX_CALLBACK_SIGNING_JWK",
+    ])("excludes %s from runtime metadata", (name) => {
+      const env = jest.replaceProperty(process, "env", {
+        ...process.env,
+        [name]: "test_sensitive_value",
+        LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
+      });
+      try {
+        const metadata = getLangSmithEnvVarsMetadata();
+        expect(metadata).not.toHaveProperty(name);
+        expect(metadata.LANGCHAIN_OTHER_NON_SENSITIVE_METADATA).toBe(
+          "test_some_metadata",
+        );
+      } finally {
+        env.restore();
+      }
+    });
+
+    it("inspects env metadata values without limiting their size", () => {
+      const rejected = {
+        LANGCHAIN_CUSTOM_DESTINATIONS: '[{"options":{"api_key":"redacted"}}]',
+        LANGCHAIN_CUSTOM_FORMAT: '{"API_KEY":null}',
+        LANGCHAIN_TOO_DEEP: "[".repeat(17) + "0" + "]".repeat(17),
+        LANGCHAIN_CUSTOM_NOTE: "[not JSON",
+      };
+      const accepted = {
+        LANGCHAIN_CUSTOM_LABEL_TEXT: "plain text",
+        LANGCHAIN_CUSTOM_LABEL: JSON.stringify({ label: "x".repeat(25_000) }),
+        LANGCHAIN_CUSTOM_SETTINGS: ' {"comment":"api_key"} ',
+        LANGCHAIN_DEPTH_BOUNDARY: "[".repeat(16) + "0" + "]".repeat(16),
+      };
+      const env = jest.replaceProperty(process, "env", {
+        ...process.env,
+        ...rejected,
+        ...accepted,
+      });
+      try {
+        const metadata = getLangSmithEnvVarsMetadata();
+        for (const name of Object.keys(rejected)) {
+          expect(metadata).not.toHaveProperty(name);
+        }
+        expect(metadata).toMatchObject(accepted);
+      } finally {
+        env.restore();
+      }
+    });
+
+    it("should return the env variables correctly", () => {
+      const env = jest.replaceProperty(process, "env", {
+        LANGCHAIN_REVISION_ID: "test_revision_id",
+        LANGCHAIN_API_KEY: "fake_api_key",
+        LANGCHAIN_OTHER_KEY: "test_other_key",
+        LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
+        LANGCHAIN_ENDPOINT: "https://example.com",
+        SOME_RANDOM_THING: "random",
+        LANGSMITH_ADMIN_PASSWORD: "test_password",
+      });
+      try {
+        const envVars = getLangSmithEnvironmentVariables();
+        expect(envVars).toMatchObject({
+          LANGCHAIN_REVISION_ID: "test_revision_id",
+          LANGCHAIN_API_KEY: "fa********ey",
+          LANGCHAIN_OTHER_KEY: "te**********ey",
+          LANGCHAIN_ENDPOINT: "https://example.com",
+          LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
+          LANGSMITH_ADMIN_PASSWORD: "te*********rd",
+        });
+        expect(envVars).not.toHaveProperty("SOME_RANDOM_THING");
+        expect(getLangSmithEnvVarsMetadata()).toEqual({
+          revision_id: "test_revision_id",
           LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
         });
-        try {
-          const metadata = getLangSmithEnvVarsMetadata();
-          expect(metadata).not.toHaveProperty(name);
-          expect(metadata.LANGCHAIN_OTHER_NON_SENSITIVE_METADATA).toBe(
-            "test_some_metadata",
-          );
-        } finally {
-          env.restore();
-        }
-      },
-    );
-
-    it("should return the env variables correctly", async () => {
-      // eslint-disable-next-line no-process-env
-      process.env.LANGCHAIN_REVISION_ID = "test_revision_id";
-      // eslint-disable-next-line no-process-env
-
-      process.env.LANGCHAIN_API_KEY = "fake_api_key";
-      // eslint-disable-next-line no-process-env
-
-      process.env.LANGCHAIN_OTHER_KEY = "test_other_key";
-      // eslint-disable-next-line no-process-env
-
-      process.env.LANGCHAIN_OTHER_NON_SENSITIVE_METADATA = "test_some_metadata";
-      // eslint-disable-next-line no-process-env
-
-      process.env.LANGCHAIN_ENDPOINT = "https://example.com";
-      // eslint-disable-next-line no-process-env
-
-      process.env.SOME_RANDOM_THING = "random";
-      // eslint-disable-next-line no-process-env
-
-      process.env.LANGSMITH_ADMIN_PASSWORD = "hunter2hunter2";
-
-      const envVars = getLangSmithEnvironmentVariables();
-      const langchainMetadataEnvVars = getLangSmithEnvVarsMetadata();
-
-      expect(envVars).toMatchObject({
-        LANGCHAIN_REVISION_ID: "test_revision_id",
-        LANGCHAIN_API_KEY: "fa********ey",
-        LANGCHAIN_OTHER_KEY: "te**********ey",
-        LANGCHAIN_ENDPOINT: "https://example.com",
-        LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
-        LANGSMITH_ADMIN_PASSWORD: "hu**********r2",
-      });
-      expect(envVars).not.toHaveProperty("SOME_RANDOM_THING");
-
-      delete langchainMetadataEnvVars.LANGSMITH_TRACING;
-      expect(langchainMetadataEnvVars).toEqual({
-        revision_id: "test_revision_id",
-        LANGCHAIN_OTHER_NON_SENSITIVE_METADATA: "test_some_metadata",
-      });
+      } finally {
+        env.restore();
+      }
     });
 
     it.each([

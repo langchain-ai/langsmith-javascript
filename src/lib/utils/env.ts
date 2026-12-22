@@ -94,6 +94,35 @@ function isSensitiveEnvVarName(key: string): boolean {
   return EXCLUDED_SUBSTRINGS.some((sub) => lowered.includes(sub));
 }
 
+const MAX_ENV_METADATA_JSON_DEPTH = 16;
+
+function isAllowedEnvMetadataValue(value: string): boolean {
+  const candidate = value.trimStart();
+  if (!candidate.startsWith("{") && !candidate.startsWith("[")) return true;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(candidate);
+  } catch {
+    return false;
+  }
+
+  function cannotInclude(node: unknown, depth: number): boolean {
+    if (node === null || typeof node !== "object") return false;
+    // Don't emit a value whose nested contents we didn't inspect.
+    if (depth >= MAX_ENV_METADATA_JSON_DEPTH) return true;
+    if (Array.isArray(node)) {
+      return node.some((item: unknown) => cannotInclude(item, depth + 1));
+    }
+    return Object.entries(node).some(
+      ([key, item]) =>
+        key.toLowerCase() === "api_key" || cannotInclude(item, depth + 1),
+    );
+  }
+
+  return !cannotInclude(parsed, 0);
+}
+
 /**
  * Retrieves the LangSmith-specific metadata from the current runtime environment.
  *
@@ -113,6 +142,9 @@ export function getLangSmithEnvVarsMetadata(): Record<string, string> {
     "LANGSMITH_API_KEY",
     "LANGSMITH_ENDPOINT",
     "LANGSMITH_RUNS_ENDPOINTS",
+    "LANGSMITH_PI_RUNS_ENDPOINTS",
+    "LANGSMITH_SIGNING_JWKS",
+    "LANGSMITH_SANDBOX_CALLBACK_SIGNING_JWK",
     "LANGSMITH_TRACING_V2",
     "LANGSMITH_CONFIG_FILE",
     "LANGSMITH_PROJECT",
@@ -128,7 +160,11 @@ export function getLangSmithEnvVarsMetadata(): Record<string, string> {
       !isSensitiveEnvVarName(key)
     ) {
       // LANGCHAIN_REVISION_ID is the legacy name for LANGSMITH_REVISION_ID.
-      if (key !== "LANGSMITH_REVISION_ID" && key !== "LANGCHAIN_REVISION_ID") {
+      if (
+        key !== "LANGSMITH_REVISION_ID" &&
+        key !== "LANGCHAIN_REVISION_ID" &&
+        isAllowedEnvMetadataValue(value)
+      ) {
         envVars[key] = value;
       }
     }
