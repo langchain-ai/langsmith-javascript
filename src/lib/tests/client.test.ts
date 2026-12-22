@@ -29,6 +29,15 @@ import { _resetWarnedMessages } from "../utils/warn.js";
 import { isSampledById } from "../utils/sampling.js";
 
 describe("Client", () => {
+  it("rejects an invalid share token before requesting shared examples", async () => {
+    const { client, callSpy } = mockClient();
+
+    await expect(client.listSharedExamples("not-a-uuid")).rejects.toThrow(
+      "Invalid UUID",
+    );
+    expect(callSpy).not.toHaveBeenCalled();
+  });
+
   describe("example reference outputs", () => {
     it.each(["reference_outputs", "outputs"] as const)(
       "serializes %s to the existing multipart outputs part",

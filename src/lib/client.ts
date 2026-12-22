@@ -4804,7 +4804,7 @@ export class Client implements LangSmithTracingClientInterface {
   /**
    * Get shared examples.
    *
-   * @param {string} shareToken The share token to get examples for. A share token is the UUID (or LangSmith URL, including UUID) generated when explicitly marking an example as public.
+   * @param {string} shareToken The UUID from the dataset's public share URL.
    * @param {Object} [options] Additional options for listing the examples.
    * @param {string[] | undefined} [options.exampleIds] A list of example IDs to filter by.
    * @returns {Promise<Example[]>} The shared examples.
@@ -4813,6 +4813,7 @@ export class Client implements LangSmithTracingClientInterface {
     shareToken: string,
     options?: { exampleIds?: string[] },
   ): Promise<Example[]> {
+    assertUuid(shareToken);
     const params: Record<string, string | string[]> = {};
     if (options?.exampleIds) {
       params.id = options.exampleIds;
@@ -4829,7 +4830,7 @@ export class Client implements LangSmithTracingClientInterface {
 
     const response = await this.caller.call(async () => {
       const res = await this._fetch(
-        `${this.apiUrl}/public/${shareToken}/examples?${urlParams.toString()}`,
+        `${this.apiUrl}/public/${encodeURIComponent(shareToken)}/examples?${urlParams.toString()}`,
         {
           method: "GET",
           headers: this._mergedHeaders,
