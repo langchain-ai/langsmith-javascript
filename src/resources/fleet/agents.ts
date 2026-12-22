@@ -186,6 +186,11 @@ export interface AgentRetrieveResponse {
    */
   tools?: AgentRetrieveResponse.Tools;
 
+  /**
+   * The tracing project the agent's runs are traced to.
+   */
+  tracing?: AgentRetrieveResponse.Tracing;
+
   updated_at?: string;
 }
 
@@ -550,6 +555,27 @@ export namespace AgentRetrieveResponse {
       name?: string;
     }
   }
+
+  /**
+   * The tracing project the agent's runs are traced to.
+   */
+  export interface Tracing {
+    /**
+     * `dedicated` when the agent traces to its own project; `fleet` when it traces to
+     * the workspace's shared `fleet` project.
+     */
+    mode?: 'dedicated' | 'fleet';
+
+    /**
+     * The tracing project's ID. Set only in `dedicated` mode.
+     */
+    project_id?: string;
+
+    /**
+     * The tracing project's name.
+     */
+    project_name?: string;
+  }
 }
 
 export interface AgentListResponse {
@@ -612,6 +638,11 @@ export interface AgentListResponse {
   owner_id?: string;
 
   permissions?: AgentListResponse.Permissions;
+
+  /**
+   * The tracing project the agent's runs are traced to.
+   */
+  tracing?: AgentListResponse.Tracing;
 
   updated_at?: string;
 }
@@ -785,6 +816,27 @@ export namespace AgentListResponse {
        */
       write?: Array<string>;
     }
+  }
+
+  /**
+   * The tracing project the agent's runs are traced to.
+   */
+  export interface Tracing {
+    /**
+     * `dedicated` when the agent traces to its own project; `fleet` when it traces to
+     * the workspace's shared `fleet` project.
+     */
+    mode?: 'dedicated' | 'fleet';
+
+    /**
+     * The tracing project's ID. Set only in `dedicated` mode.
+     */
+    project_id?: string;
+
+    /**
+     * The tracing project's name.
+     */
+    project_name?: string;
   }
 }
 
