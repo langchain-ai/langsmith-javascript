@@ -15,6 +15,13 @@ export class ExperimentRuns extends APIResource {
    * Returns a paginated page of dataset examples with runs from the requested
    * experiments. Response uses the canonical `{items, next_cursor}` envelope.
    *
+   * `example_filter` restricts the page to examples whose reference outputs match
+   * all of its conditions, matched like a run's output key filter, for example
+   * `{"outputs": [{"key": {"operator": "eq", "value": "shouldDelegate"}, "value": {"operator": "contains", "value": "true"}}]}`.
+   * It uses only the first 1000 matching examples, by example ID. It returns 400
+   * when the dataset is too large to filter, and 503 when the filter takes too long
+   * to evaluate.
+   *
    * Self-hosted deployments require LangSmith `v0.16` or later.
    */
   query(
@@ -97,6 +104,15 @@ export interface ExperimentRunQueryParams extends ItemsCursorPostPaginationParam
   comparative_experiment_id?: string;
 
   /**
+   * `example_filter` restricts the page to dataset examples whose reference outputs
+   * match all of its conditions, evaluated at the experiments' dataset version
+   * (optional). Examples without runs in the requested experiments are left out.
+   * Combined with `example_ids`, only examples in both are returned. Only the first
+   * 1000 matching examples, by example ID, are used.
+   */
+  example_filter?: ExperimentRunQueryParams.ExampleFilter;
+
+  /**
    * `example_ids` optionally restricts the page to these dataset example UUIDs (max
    * 1000).
    */
@@ -127,6 +143,81 @@ export interface ExperimentRunQueryParams extends ItemsCursorPostPaginationParam
 }
 
 export namespace ExperimentRunQueryParams {
+  /**
+   * `example_filter` restricts the page to dataset examples whose reference outputs
+   * match all of its conditions, evaluated at the experiments' dataset version
+   * (optional). Examples without runs in the requested experiments are left out.
+   * Combined with `example_ids`, only examples in both are returned. Only the first
+   * 1000 matching examples, by example ID, are used.
+   */
+  export interface ExampleFilter {
+    /**
+     * `outputs` lists 1 to 20 conditions on the example's reference outputs. An
+     * example is kept only when it matches all of them.
+     */
+    outputs: Array<ExampleFilter.Output>;
+  }
+
+  export namespace ExampleFilter {
+    export interface Output {
+      /**
+       * `key` matches the key path. A condition with only `key` keeps examples that have
+       * a matching key.
+       */
+      key?: Output.Key;
+
+      /**
+       * `value` matches the value text. `contains` keeps examples with a value that
+       * contains the text, under a matching key when `key` is given. `not_contains`
+       * keeps examples where no value contains the text; with `key`, the example must
+       * have a matching key and no value under it may contain the text, so
+       * `{"labels": ["sales", "support"]}` fails "labels does not contain support".
+       */
+      value?: Output.Value;
+    }
+
+    export namespace Output {
+      /**
+       * `key` matches the key path. A condition with only `key` keeps examples that have
+       * a matching key.
+       */
+      export interface Key {
+        /**
+         * `operator` is how the key path is compared with `value`: `eq` is the same path,
+         * `neq` a different path, `contains` and `not_contains` test whether the path
+         * contains `value`, and `in` is any of the paths in `value`.
+         */
+        operator: 'eq' | 'neq' | 'contains' | 'not_contains' | 'in';
+
+        /**
+         * `value` is a key path of 1 to 256 characters, such as `shouldDelegate` or
+         * `answer.text`. For `in`, it is an array of 1 to 100 key paths.
+         */
+        value: unknown;
+      }
+
+      /**
+       * `value` matches the value text. `contains` keeps examples with a value that
+       * contains the text, under a matching key when `key` is given. `not_contains`
+       * keeps examples where no value contains the text; with `key`, the example must
+       * have a matching key and no value under it may contain the text, so
+       * `{"labels": ["sales", "support"]}` fails "labels does not contain support".
+       */
+      export interface Value {
+        /**
+         * `operator` is `contains` or `not_contains`.
+         */
+        operator: 'contains' | 'not_contains';
+
+        /**
+         * `value` is the text to look for, 1 to 512 characters. A string value is searched
+         * without its quotes; other values are searched as JSON, such as `true` or `42`.
+         */
+        value: string;
+      }
+    }
+  }
+
   /**
    * `sort` controls feedback-score sorting (single project only).
    */
