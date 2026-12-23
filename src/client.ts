@@ -160,6 +160,14 @@ import {
 } from './resources/prompt-webhooks';
 import { Sql, SqlQueryParams, SqlQueryResponse } from './resources/sql';
 import {
+  TracingView,
+  TracingViewCreateParams,
+  TracingViewListParams,
+  TracingViewUpdateParams,
+  TracingViews,
+  TracingViewsItemsCursorGetPagination,
+} from './resources/tracing-views';
+import {
   WorkspaceSecret,
   WorkspaceSecretListParams,
   WorkspaceSecretUpsertParams,
@@ -1106,6 +1114,7 @@ export class Langsmith {
   userGroups: API.UserGroups = new API.UserGroups(this);
   repos: API.Repos = new API.Repos(this);
   commits: API.Commits = new API.Commits(this);
+  tracingViews: API.TracingViews = new API.TracingViews(this);
   issues: API.Issues = new API.Issues(this);
   sandboxes: API.Sandboxes = new API.Sandboxes(this);
 }
@@ -1134,6 +1143,7 @@ Langsmith.AuditLogs = AuditLogs;
 Langsmith.UserGroups = UserGroups;
 Langsmith.Repos = Repos;
 Langsmith.Commits = Commits;
+Langsmith.TracingViews = TracingViews;
 Langsmith.Issues = Issues;
 Langsmith.Sandboxes = Sandboxes;
 
@@ -1480,6 +1490,15 @@ export declare namespace Langsmith {
     type CommitCreateParams as CommitCreateParams,
     type CommitRetrieveParams as CommitRetrieveParams,
     type CommitListParams as CommitListParams,
+  };
+
+  export {
+    TracingViews as TracingViews,
+    type TracingView as TracingView,
+    type TracingViewsItemsCursorGetPagination as TracingViewsItemsCursorGetPagination,
+    type TracingViewCreateParams as TracingViewCreateParams,
+    type TracingViewUpdateParams as TracingViewUpdateParams,
+    type TracingViewListParams as TracingViewListParams,
   };
 
   export {

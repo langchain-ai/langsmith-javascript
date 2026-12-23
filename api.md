@@ -700,6 +700,20 @@ Methods:
 - <code title="get /api/v1/commits/{owner}/{repo}/{commit}">client.commits.<a href="./src/resources/commits.ts">retrieve</a>(commit, { ...params }) -> CommitRetrieveResponse</code>
 - <code title="get /api/v1/commits/{owner}/{repo}">client.commits.<a href="./src/resources/commits.ts">list</a>(repo, { ...params }) -> CommitWithLookupsOffsetPaginationCommits</code>
 
+# TracingViews
+
+Types:
+
+- <code><a href="./src/resources/tracing-views.ts">TracingView</a></code>
+
+Methods:
+
+- <code title="post /api/v1/platform/tracing-views">client.tracingViews.<a href="./src/resources/tracing-views.ts">create</a>({ ...params }) -> TracingView</code>
+- <code title="get /api/v1/platform/tracing-views/{view_id}">client.tracingViews.<a href="./src/resources/tracing-views.ts">retrieve</a>(viewID) -> TracingView</code>
+- <code title="patch /api/v1/platform/tracing-views/{view_id}">client.tracingViews.<a href="./src/resources/tracing-views.ts">update</a>(viewID, { ...params }) -> TracingView</code>
+- <code title="get /api/v1/platform/tracing-views">client.tracingViews.<a href="./src/resources/tracing-views.ts">list</a>({ ...params }) -> TracingViewsItemsCursorGetPagination</code>
+- <code title="delete /api/v1/platform/tracing-views/{view_id}">client.tracingViews.<a href="./src/resources/tracing-views.ts">delete</a>(viewID) -> void</code>
+
 # Issues
 
 Types:

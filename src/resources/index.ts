@@ -254,6 +254,14 @@ export {
   type TracesItemsCursorPostPagination,
 } from './traces/traces';
 export {
+  TracingViews,
+  type TracingView,
+  type TracingViewCreateParams,
+  type TracingViewUpdateParams,
+  type TracingViewListParams,
+  type TracingViewsItemsCursorGetPagination,
+} from './tracing-views';
+export {
   UserGroups,
   type UserGroup,
   type UserGroupListResponse,
