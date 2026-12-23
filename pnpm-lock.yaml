@@ -21,7 +21,7 @@ overrides:
   fast-uri: 3.1.9
   postcss: 8.5.23
   js-yaml: 4.3.2
-  hono: 4.13.16
+  hono: 4.13.26
   ip-address: 10.7.1
   undici@>=7.0.0 <8.0.0: 7.30.2
   undici@>=8.0.0 <9.0.0: 8.12.4
@@ -1539,7 +1539,7 @@ packages:
       }
     engines: { node: '>=20' }
     peerDependencies:
-      hono: 4.13.16
+      hono: 4.13.26
 
   '@humanfs/core@0.19.2':
     resolution:
@@ -5996,10 +5996,10 @@ packages:
         integrity: sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A==,
       }
 
-  hono@4.13.16:
+  hono@4.13.26:
     resolution:
       {
-        integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==,
+        integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==,
       }
     engines: { node: '>=16.9.0' }
 
@@ -10154,9 +10154,9 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.6(hono@4.13.16)':
+  '@hono/node-server@2.1.6(hono@4.13.26)':
     dependencies:
-      hono: 4.13.16
+      hono: 4.13.26
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -10577,7 +10577,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(zod@4.6.7)':
     dependencies:
-      '@hono/node-server': 2.1.6(hono@4.13.16)
+      '@hono/node-server': 2.1.6(hono@4.13.26)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
@@ -10587,7 +10587,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.3.0
       express-rate-limit: 8.7.4(express@5.3.0)
-      hono: 4.13.16
+      hono: 4.13.26
       jose: 6.2.17
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -13171,7 +13171,7 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  hono@4.13.16: {}
+  hono@4.13.26: {}
 
   hosted-git-info@9.0.3:
     dependencies:
