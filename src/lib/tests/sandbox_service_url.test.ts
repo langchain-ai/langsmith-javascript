@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { jest, describe, it, expect } from "@jest/globals";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
 import {
   ServiceLoginUrl,
   ServiceUrl,

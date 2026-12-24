@@ -1,5 +1,5 @@
 /**
- * Main SandboxClient class for interacting with the sandbox server API.
+ * Sandboxes class for interacting with the sandbox server API.
  */
 
 import { validateAccessDelegation } from "./access_delegation.js";
@@ -14,7 +14,6 @@ import { AsyncCaller } from "../utils/async_caller.js";
 import { Langsmith as OpenAPILangsmith } from "../../client.js";
 import { Registries } from "../../resources/sandboxes/registries.js";
 import { Sandboxes as GeneratedSandboxes } from "../../resources/sandboxes/sandboxes.js";
-import { warnOnce } from "../utils/warn.js";
 import { nodeFsPromisesModule, nodePathModule } from "../utils/fs.js";
 import type {
   CaptureSnapshotOptions,
@@ -26,7 +25,6 @@ import type {
   ListSnapshotsOptions,
   ResourceStatus,
   SandboxClientConfig,
-  DeprecatedSandboxClientConfig,
   ExecTransport,
   SandboxData,
   Snapshot,
@@ -38,6 +36,7 @@ import type {
 import { Sandbox } from "./sandbox.js";
 import { apiRoot, resolveClient, type ClientSandboxAuth } from "./auth.js";
 import type { Client } from "../client.js";
+import type * as WsExecute from "./ws_execute.js";
 import {
   LangSmithResourceCreationError,
   LangSmithResourceNameConflictError,
@@ -411,6 +410,14 @@ export class Sandboxes extends GeneratedSandboxes {
    * @internal
    */
   _execTransport: ExecTransport = "sse";
+  /**
+   * The exec WebSocket, set only by the deprecated `SandboxClient`. This file
+   * and `sandbox.ts` must not import `ws_execute.ts` themselves: the main
+   * client loads both, and bundlers fail on the optional `ws` package when it
+   * is not installed.
+   * @internal
+   */
+  _ws?: typeof WsExecute;
 
   constructor(config: SandboxClientConfig = {}) {
     // A passed client brings its own credentials; the environment is read for one constructed here.
@@ -1628,56 +1635,5 @@ export class Sandboxes extends GeneratedSandboxes {
    */
   public [Symbol.for("nodejs.util.inspect.custom")](): string {
     return this.toString();
-  }
-}
-
-/**
- * Deprecated client for the sandbox API. Use `new Client().sandboxes`.
- *
- * `SandboxClient` is `new Client().sandboxes` with a constructor of its own,
- * kept so existing code keeps working: every option and method behaves as
- * before. It gets no new features and warns once per process.
- *
- * It runs commands over the exec WebSocket unless constructed with
- * `execTransport: "sse"`; `client.sandboxes` always streams them over SSE.
- *
- * @deprecated Use `client.sandboxes` on the main LangSmith `Client`.
- *
- * @example
- * ```typescript
- * // Before
- * import { SandboxClient } from "langsmith/sandbox";
- * const sandbox = await new SandboxClient().createSandbox();
- *
- * // After
- * import { Client } from "langsmith";
- * const sandbox = await new Client().sandboxes.createSandbox();
- * ```
- */
-export class SandboxClient extends Sandboxes {
-  constructor(config: DeprecatedSandboxClientConfig = {}) {
-    warnOnce(
-      "SandboxClient is deprecated and will be removed in a future major release. " +
-        "Use client.sandboxes on the main LangSmith Client instead: it has the same " +
-        "methods and works through the main client.",
-      {
-        type: "DeprecationWarning",
-        code: "LANGSMITH_DEPRECATED_SANDBOX_CLIENT",
-      },
-    );
-    const { execTransport = "websocket", ...rest } = config;
-    if (execTransport !== "websocket" && execTransport !== "sse") {
-      throw new Error(
-        `execTransport must be "websocket" or "sse", got ${JSON.stringify(
-          execTransport,
-        )}`,
-      );
-    }
-    super(rest);
-    this._execTransport = execTransport;
-  }
-
-  protected get _label(): string {
-    return "LangSmithSandboxClient";
   }
 }

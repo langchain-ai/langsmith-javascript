@@ -1,6 +1,6 @@
 import { jest, expect, it } from "@jest/globals";
 import { env } from "node:process";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
 
 const cases = [
   "https://ls.example.com",

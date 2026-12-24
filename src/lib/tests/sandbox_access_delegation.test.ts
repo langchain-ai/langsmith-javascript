@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { jest, describe, it, expect } from "@jest/globals";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
 import { Sandbox } from "../sandbox/sandbox.js";
 import type { AccessDelegation } from "../sandbox/access_delegation.js";
 import { LangSmithValidationError } from "../sandbox/errors.js";

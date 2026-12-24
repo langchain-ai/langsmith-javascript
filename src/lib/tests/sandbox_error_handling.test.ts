@@ -1,6 +1,6 @@
 import { createServer, Server } from "http";
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
 import {
   LangSmithValidationError,
   LangSmithSandboxCreationError,

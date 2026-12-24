@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { RunTree } from "../run_trees.js";
 import { traceable, withRunTree } from "../traceable.js";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
 import { Sandbox } from "../sandbox/sandbox.js";
 import { CommandHandle } from "../sandbox/command_handle.js";
 import { ServiceUrl } from "../sandbox/service_url.js";

@@ -29,7 +29,8 @@ jest.unstable_mockModule("../sandbox/ws_execute.js", () => ({
   openTimeoutFor: () => 30,
 }));
 
-const { Sandboxes, SandboxClient } = await import("../sandbox/client.js");
+const { Sandboxes } = await import("../sandbox/client.js");
+const { SandboxClient } = await import("../sandbox/legacy_client.js");
 const { Client } = await import("../client.js");
 const { Sandbox } = await import("../sandbox/sandbox.js");
 const { Boxes } = await import("../../resources/sandboxes/boxes.js");

@@ -4,7 +4,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
+import * as wsExecute from "../sandbox/ws_execute.js";
 import { Sandbox } from "../sandbox/sandbox.js";
 import { CommandHandle } from "../sandbox/command_handle.js";
 import {
@@ -71,6 +72,7 @@ const createMockClient = (overrides: Record<string, any> = {}) =>
     _fetch: createMockFetch({}),
     getApiKey: () => "test-key",
     getDefaultHeaders: () => ({}),
+    _ws: wsExecute,
     deleteSandbox: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     ...overrides,
   }) as unknown as SandboxClient;

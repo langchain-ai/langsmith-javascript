@@ -38,6 +38,7 @@ jest.unstable_mockModule("../sandbox/ws_execute.js", () => ({
 }));
 
 const { Sandbox } = await import("../sandbox/sandbox.js");
+const wsExecute = await import("../sandbox/ws_execute.js");
 
 function makeStream(messages: WsMessage[]): AsyncIterableIterator<WsMessage> {
   let i = 0;
@@ -67,6 +68,7 @@ function makeSandbox() {
   const client = {
     getApiKey: () => "test-key",
     getDefaultHeaders: () => ({}),
+    _ws: wsExecute,
   };
   return new Sandbox(
     {

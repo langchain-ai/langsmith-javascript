@@ -40,14 +40,7 @@ import {
 } from "./helpers.js";
 import { CommandHandle } from "./command_handle.js";
 import { addSandboxMetadata } from "./tracing.js";
-import {
-  connectDeadline,
-  isWsAvailable,
-  openTimeoutFor,
-  reconnectWsStream,
-  remainingBudget,
-  runWsStream,
-} from "./ws_execute.js";
+import type * as WsExecute from "./ws_execute.js";
 import { resumeSseStream, runSseStream, startPayload } from "./sse_execute.js";
 
 /**
@@ -301,7 +294,20 @@ export class Sandbox {
    * @internal
    */
   protected _wsAvailable(): Promise<boolean> {
-    return isWsAvailable();
+    return this._ws().isWsAvailable();
+  }
+
+  /**
+   * The exec WebSocket module, which only the deprecated `SandboxClient` loads.
+   * @internal
+   */
+  private _ws(): typeof WsExecute {
+    if (!this._client._ws) {
+      throw new Error(
+        "The exec WebSocket is only available on the deprecated SandboxClient.",
+      );
+    }
+    return this._client._ws;
   }
 
   /**
@@ -337,8 +343,9 @@ export class Sandbox {
     // spawning a second one.
     const execCommandId = commandId ?? uuid7();
 
+    const ws = this._ws();
     let attempt = 0;
-    const deadline = connectDeadline();
+    const deadline = ws.connectDeadline();
     // eslint-disable-next-line no-constant-condition
     while (true) {
       // Read for each handshake: the wrapped client's credentials may have been renewed since the last.
@@ -349,7 +356,7 @@ export class Sandbox {
         )),
         ...clientHeaders,
       };
-      const [stream, control] = await runWsStream(
+      const [stream, control] = await ws.runWsStream(
         dataplaneUrl,
         this._client.getApiKey(),
         command,
@@ -365,7 +372,7 @@ export class Sandbox {
           pty,
           runConfig,
           closeStdin,
-          openTimeout: openTimeoutFor(deadline),
+          openTimeout: ws.openTimeoutFor(deadline),
           ...(Object.keys(wsHeaders).length > 0 ? { headers: wsHeaders } : {}),
         },
       );
@@ -399,7 +406,7 @@ export class Sandbox {
         if (e instanceof LangSmithSandboxRetryableConnectionError) {
           delay = e.retryAfterSeconds ?? delay * (0.8 + Math.random() * 0.2);
         }
-        const remaining = remainingBudget(deadline);
+        const remaining = ws.remainingBudget(deadline);
         if (remaining !== undefined) {
           if (remaining <= 0) {
             throw e;
@@ -409,7 +416,7 @@ export class Sandbox {
         await new Promise((r) => setTimeout(r, delay * 1000));
         // Never start an attempt with no budget left: openTimeoutFor would
         // return 0, which ws forwards to Node as "no timeout at all".
-        const left = remainingBudget(deadline);
+        const left = ws.remainingBudget(deadline);
         if (left !== undefined && left <= 0) {
           throw e;
         }
@@ -576,7 +583,7 @@ export class Sandbox {
       )),
       ...defaultHeaders,
     };
-    const [stream, control] = await reconnectWsStream(
+    const [stream, control] = await this._ws().reconnectWsStream(
       dataplaneUrl,
       this._client.getApiKey(),
       commandId,

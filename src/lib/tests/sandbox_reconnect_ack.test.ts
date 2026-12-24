@@ -30,6 +30,7 @@ jest.unstable_mockModule("../sandbox/ws_execute.js", () => ({
 }));
 
 const { Sandbox } = await import("../sandbox/sandbox.js");
+const wsExecute = await import("../sandbox/ws_execute.js");
 const { CommandHandle } = await import("../sandbox/command_handle.js");
 
 const COMMAND_ID = "cmd-123";
@@ -72,6 +73,7 @@ function makeSandbox() {
   const client = {
     getApiKey: () => "test-key",
     getDefaultHeaders: () => ({}),
+    _ws: wsExecute,
   };
   return new Sandbox(
     {

@@ -33,7 +33,8 @@
  */
 
 // Main classes
-export { Sandboxes, SandboxClient } from "./client.js";
+export { Sandboxes } from "./client.js";
+export { SandboxClient } from "./legacy_client.js";
 export { Sandbox } from "./sandbox.js";
 export { CommandHandle } from "./command_handle.js";
 export {

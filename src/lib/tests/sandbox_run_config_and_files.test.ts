@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { jest, describe, it, expect } from "@jest/globals";
-import { SandboxClient } from "../sandbox/client.js";
+import { SandboxClient } from "../sandbox/legacy_client.js";
+import * as wsExecute from "../sandbox/ws_execute.js";
 import { Sandbox } from "../sandbox/sandbox.js";
 import { CommandHandle } from "../sandbox/command_handle.js";
 import { WSStreamControl } from "../sandbox/ws_execute.js";
@@ -29,6 +30,7 @@ const createMockClient = (fetchImpl: any) =>
     _fetch: fetchImpl,
     getApiKey: () => "test-key",
     getDefaultHeaders: () => ({}),
+    _ws: wsExecute,
     deleteSandbox: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
   }) as unknown as SandboxClient;
 

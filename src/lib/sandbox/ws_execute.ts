@@ -87,10 +87,16 @@ type WsWebSocket = any;
 // Load the optional 'ws' package once, at module load, instead of importing on
 // every call. Resolves to the WebSocket constructor, or null if 'ws' isn't
 // installed. run() reads isWsAvailable() to choose WS vs the HTTP fallback.
-const wsWebSocketPromise: Promise<WsWebSocket | null> = import("ws").then(
-  (ws) => ws.default || ws.WebSocket || ws,
-  () => null,
-);
+// The import sits in a try block, not a .then() rejection handler, because that
+// is how bundlers recognize a dependency that may be missing at build time.
+const wsWebSocketPromise: Promise<WsWebSocket | null> = (async () => {
+  try {
+    const ws: WsWebSocket = await import("ws");
+    return ws.default || ws.WebSocket || ws;
+  } catch {
+    return null;
+  }
+})();
 
 /** Whether the optional `ws` package could be loaded (resolved once). */
 export async function isWsAvailable(): Promise<boolean> {
