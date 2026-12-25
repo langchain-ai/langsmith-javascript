@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.16.3](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.2...v0.16.3) (2026-12-25)
+
+
+### Features
+
+* **azure:** add the PROD and DEV tier to Azure data planes ([183edce](https://github.com/langchain-ai/langsmith-javascript/commit/183edce3dbc0230409ce1db3c88790f767c13591))
+* **azure:** make sandboxes opt-in on Azure BYOC data planes ([d1e89c3](https://github.com/langchain-ai/langsmith-javascript/commit/d1e89c3035f01c007014dc91812a9180686a4066))
+* **datasets:** publish example_filter in the API docs, SDKs and /info ([a07fd9b](https://github.com/langchain-ai/langsmith-javascript/commit/a07fd9b25bbe10fd27e17e89eef8f15d61e7688a))
+* **fleet:** return each agent's tracing project from the Fleet agents API ([c2e7d0d](https://github.com/langchain-ai/langsmith-javascript/commit/c2e7d0d0e985d8f545aacede52edeaf6f48f7824))
+* **mda:** use Agent Auth for Studio GitHub setup behind feature flag ([e9a09f9](https://github.com/langchain-ai/langsmith-javascript/commit/e9a09f90d683828cf2da4ab4763a8fa20212861f))
+* **tracing:** expose custom views in the CLI ([170648c](https://github.com/langchain-ai/langsmith-javascript/commit/170648cae92e19825e9f265d5fde1cd980971510))
+
+
+### Bug Fixes
+
+* exclude sensitive settings from SDK trace metadata ([b9c214a](https://github.com/langchain-ai/langsmith-javascript/commit/b9c214aab86097fa40f2d9b215dff4ebf6a6d4a8))
+* **js:** keep the optional ws package out of the main client's imports ([9f827e8](https://github.com/langchain-ai/langsmith-javascript/commit/9f827e8c86dad718d6163b4d85e01e8b2243a3e9))
+* **sdk:** Validate Share Tokens Before Listing Shared Examples ([cb43b73](https://github.com/langchain-ai/langsmith-javascript/commit/cb43b73472252a2cfe379686c9ddff3aa4c9ca09))
+
+
+### Documentation
+
+* **runs:** document v2 runs query time bounds and 401-day limit ([0cd159e](https://github.com/langchain-ai/langsmith-javascript/commit/0cd159eada3bdca886b9b57e21ab2179e9095d4f))
+
+
+### Build System
+
+* **deps-dev:** bump eslint from 9.39.1 to 10.17.0 in /sdks/javascript ([8499672](https://github.com/langchain-ai/langsmith-javascript/commit/84996722462c118b670295cd1c0ad50125c4ef05))
+* **deps-dev:** bump msw from 2.15.0 to 3.0.10 in /sdks/javascript ([2a7f1a3](https://github.com/langchain-ai/langsmith-javascript/commit/2a7f1a3d2037635ecb04eb5cb7eea70a4ab7e631))
+* **deps:** bump hono from 4.13.16 to 4.13.26 in /sdks/javascript ([9ca5c93](https://github.com/langchain-ai/langsmith-javascript/commit/9ca5c93200abd09aae4697e18cc99676e56d59e4))
+
 ## [0.16.2](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.1...v0.16.2) (2026-12-21)
 
 
