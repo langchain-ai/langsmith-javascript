@@ -356,6 +356,14 @@ export interface AzureDataPlaneCreateRequest {
    * When true on AWS with byovpc, public_subnet_ids is required.
    */
   public_load_balancer?: boolean;
+
+  /**
+   * Tier selects the initial size and availability of the data plane. PROD adds a
+   * zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
+   * and not highly available. Defaults to PROD. The tier applies only at creation
+   * and is not returned when the data plane is read.
+   */
+  tier?: 'PROD' | 'DEV';
 }
 
 export namespace AzureDataPlaneCreateRequest {
@@ -1161,6 +1169,14 @@ export declare namespace DataPlaneCreateParams {
      * When true on AWS with byovpc, public_subnet_ids is required.
      */
     public_load_balancer?: boolean;
+
+    /**
+     * Tier selects the initial size and availability of the data plane. PROD adds a
+     * zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
+     * and not highly available. Defaults to PROD. The tier applies only at creation
+     * and is not returned when the data plane is read.
+     */
+    tier?: 'PROD' | 'DEV';
   }
 
   export namespace AzureDataPlaneCreateRequest {
