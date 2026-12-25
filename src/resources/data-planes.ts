@@ -358,6 +358,12 @@ export interface AzureDataPlaneCreateRequest {
   public_load_balancer?: boolean;
 
   /**
+   * SandboxesEnabled deploys LangSmith sandboxes in the data plane. Defaults to
+   * false: an idle sandbox host is one node that runs all the time.
+   */
+  sandboxes_enabled?: boolean;
+
+  /**
    * Tier selects the initial size and availability of the data plane. PROD adds a
    * zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
    * and not highly available. Defaults to PROD. The tier applies only at creation
@@ -1169,6 +1175,12 @@ export declare namespace DataPlaneCreateParams {
      * When true on AWS with byovpc, public_subnet_ids is required.
      */
     public_load_balancer?: boolean;
+
+    /**
+     * SandboxesEnabled deploys LangSmith sandboxes in the data plane. Defaults to
+     * false: an idle sandbox host is one node that runs all the time.
+     */
+    sandboxes_enabled?: boolean;
 
     /**
      * Tier selects the initial size and availability of the data plane. PROD adds a
