@@ -46,8 +46,9 @@ export class WorkspaceSecrets extends APIResource {
    * Create or update a workspace secret and the hosts it may be sent to.
    *
    * Requires workspace admin. Omit value to keep the current one; it is required to
-   * create a secret. configs replaces the secret's hosts; omitted or empty restores
-   * the built-in defaults for known provider keys. The value is never returned.
+   * create a secret or add a host to it. configs replaces the secret's hosts;
+   * omitted or empty restores the built-in defaults for known provider keys. The
+   * value is never returned.
    */
   upsert(
     key: string,
@@ -131,7 +132,8 @@ export interface WorkspaceSecretUpsertParams {
   configs?: Array<WorkspaceSecretUpsertParams.Config> | null;
 
   /**
-   * Secret value. Required to create a secret; omit to keep the current value.
+   * Secret value. Required to create a secret or add a host to it; omit to keep the
+   * current value.
    */
   value?: string | null;
 }
