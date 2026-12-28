@@ -1163,6 +1163,21 @@ export class AutoBatchQueue {
   }
 }
 
+/** Returns both ids when given, undefined when neither is, throws on only one. */
+function checkShareIds(
+  sessionId?: string,
+  traceId?: string,
+): { sessionId: string; traceId: string } | undefined {
+  if (sessionId == null && traceId == null) return undefined;
+  if (sessionId == null || traceId == null) {
+    throw new Error("sessionId and traceId must be passed together.");
+  }
+  return {
+    sessionId: assertUuid(sessionId, "sessionId"),
+    traceId: assertUuid(traceId, "traceId"),
+  };
+}
+
 export class Client implements LangSmithTracingClientInterface {
   private apiKey?: string;
 
@@ -2804,6 +2819,26 @@ export class Client implements LangSmithTracingClientInterface {
     warnOnce(
       `Creating feedback for a run without sessionId is deprecated and will ` +
         `stop working in a future release. See ${docs}`,
+    );
+  }
+
+  /**
+   * Throw on SmithDB-only deployments, warn elsewhere. Call only when neither
+   * sessionId nor traceId is given.
+   */
+  private async _checkShareIdsMissing(method: string): Promise<void> {
+    const serverInfo = await this._ensureServerInfo();
+    if (
+      getQueryBackend(serverInfo.instance_flags) === QueryBackend.SMITHDB_ONLY
+    ) {
+      throw new Error(
+        `sessionId and traceId must be provided to ${method}(): this ` +
+          `deployment cannot locate the run without them. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs`,
+      );
+    }
+    warnOnce(
+      `Calling ${method}() without sessionId and traceId is deprecated and ` +
+        `will stop working in a future release. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs`,
     );
   }
 
@@ -4567,10 +4602,23 @@ export class Client implements LangSmithTracingClientInterface {
     return result;
   }
 
-  /** @deprecated Use `client.runs.share.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
+  /**
+   * Get a share link for a run. A child run shares its whole trace.
+   *
+   * @param options.shareId Ignored. The server always generates the share token.
+   * @param options.sessionId The ID of the run's project. Pass it with `traceId`.
+   * Required on SmithDB-only deployments, and omitting it warns elsewhere.
+   * @param options.traceId The ID of the run's trace (its root run). Pass it with
+   * `sessionId`.
+   * @deprecated Use `client.runs.share.create()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027.
+   */
   public async shareRun(
     runId: string,
-    { shareId }: { shareId?: string } = {},
+    {
+      shareId,
+      sessionId,
+      traceId,
+    }: { shareId?: string; sessionId?: string; traceId?: string } = {},
   ): Promise<string> {
     warnOnce(
       "shareRun() is deprecated and will be removed after Feb 15, 2027. " +
@@ -4578,11 +4626,22 @@ export class Client implements LangSmithTracingClientInterface {
         "See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide.",
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_SHARE_RUN" },
     );
+    assertUuid(runId);
+    const ids = checkShareIds(sessionId, traceId);
+    if (ids) {
+      const share = await this.runs.share.create(
+        runId,
+        { session_id: ids.sessionId, trace_id: ids.traceId },
+        // The generated client drops the signal set in fetchOptions.
+        { signal: this.fetchOptions.signal },
+      );
+      return `${this.getHostUrl()}/public/${share.share_token}/r`;
+    }
+    await this._checkShareIdsMissing("shareRun");
     const data = {
       run_id: runId,
       share_token: shareId || uuid.v4(),
     };
-    assertUuid(runId);
     const body = JSON.stringify(data);
     const response = await this.caller.call(async () => {
       const res = await this._fetch(`${this.apiUrl}/runs/${runId}/share`, {
@@ -4602,8 +4661,19 @@ export class Client implements LangSmithTracingClientInterface {
     return `${this.getHostUrl()}/public/${result["share_token"]}/r`;
   }
 
-  /** @deprecated Use `client.runs.share.delete()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027. */
-  public async unshareRun(runId: string): Promise<void> {
+  /**
+   * Delete the share link of a run.
+   *
+   * @param options.sessionId The ID of the run's project. Pass it with `traceId`.
+   * Required on SmithDB-only deployments, and omitting it warns elsewhere.
+   * @param options.traceId The ID of the run's trace (its root run). Pass it with
+   * `sessionId`.
+   * @deprecated Use `client.runs.share.delete()` instead. See https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback#share-and-read-public-runs for the migration guide. Will be removed after Feb 15, 2027.
+   */
+  public async unshareRun(
+    runId: string,
+    { sessionId, traceId }: { sessionId?: string; traceId?: string } = {},
+  ): Promise<void> {
     warnOnce(
       "unshareRun() is deprecated and will be removed after Feb 15, 2027. " +
         "Use client.runs.share.delete() instead. " +
@@ -4611,6 +4681,17 @@ export class Client implements LangSmithTracingClientInterface {
       { type: "DeprecationWarning", code: "LANGSMITH_DEPRECATED_UNSHARE_RUN" },
     );
     assertUuid(runId);
+    const ids = checkShareIds(sessionId, traceId);
+    if (ids) {
+      // The share link belongs to the trace, so v2 deletes it by trace id.
+      await this.runs.share.delete(
+        ids.traceId,
+        { session_id: ids.sessionId },
+        { signal: this.fetchOptions.signal },
+      );
+      return;
+    }
+    await this._checkShareIdsMissing("unshareRun");
     await this.caller.call(async () => {
       const res = await this._fetch(`${this.apiUrl}/runs/${runId}/share`, {
         method: "DELETE",

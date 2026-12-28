@@ -3382,6 +3382,145 @@ describe("run sharing deprecations", () => {
   );
 });
 
+describe("shareRun and unshareRun routing", () => {
+  const RUN_ID = "00000000-0000-4000-8000-000000000023";
+  const SHARE_TOKEN = "00000000-0000-4000-8000-000000000024";
+  const sessionId = "00000000-0000-4000-8000-000000000025";
+  const traceId = "00000000-0000-4000-8000-000000000026";
+
+  /** A client whose share calls get `status` / `body`, and the calls it made. */
+  const makeClient = (
+    status: number,
+    body: unknown,
+    fetchOptions?: RequestInit,
+    instance_flags: Record<string, boolean> = {},
+  ) => {
+    const calls: { method?: string; path: string; body: unknown }[] = [];
+    const client = new Client({
+      apiKey: "test-key",
+      apiUrl: "http://localhost:1984",
+      fetchOptions,
+      fetchImplementation: (async (input: RequestInfo | URL, init?: any) => {
+        const path = new URL(String(input)).pathname;
+        if (path.endsWith("/info"))
+          return Response.json({ version: "0.16.0", instance_flags });
+        calls.push({
+          method: init?.method?.toUpperCase(),
+          path,
+          body: init?.body ? JSON.parse(init.body) : undefined,
+        });
+        return status === 204
+          ? new Response(null, { status })
+          : Response.json(body, { status });
+      }) as typeof fetch,
+    });
+    return { client, calls };
+  };
+
+  it("shareRun() posts to v2 with both ids", async () => {
+    const { client, calls } = makeClient(200, { share_token: SHARE_TOKEN });
+    const url = await client.shareRun(RUN_ID, { sessionId, traceId });
+    expect(url).toMatch(new RegExp(`/public/${SHARE_TOKEN}/r$`));
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        path: `/api/v2/runs/${RUN_ID}/share`,
+        body: { session_id: sessionId, trace_id: traceId },
+      },
+    ]);
+  });
+
+  it("unshareRun() deletes by trace id on v2 with both ids", async () => {
+    const { client, calls } = makeClient(204, null);
+    await client.unshareRun(RUN_ID, { sessionId, traceId });
+    expect(calls).toEqual([
+      {
+        method: "DELETE",
+        path: `/api/v2/runs/${traceId}/share`,
+        body: { session_id: sessionId },
+      },
+    ]);
+  });
+
+  it.each(["shareRun", "unshareRun"] as const)(
+    "%s() sends nothing to v2 once the caller's signal is aborted",
+    async (method) => {
+      const { client, calls } = makeClient(
+        200,
+        { share_token: SHARE_TOKEN },
+        { signal: AbortSignal.abort() },
+      );
+      await expect(
+        client[method](RUN_ID, { sessionId, traceId }),
+      ).rejects.toThrow(/abort/i);
+      expect(calls).toHaveLength(0);
+    },
+  );
+
+  it.each(["shareRun", "unshareRun"] as const)(
+    "%s() without ids sends nothing and throws on SmithDB-only",
+    async (method) => {
+      const { client, calls } = makeClient(200, {}, undefined, {
+        ch_query_enabled: false,
+        sdb_query_enabled: true,
+      });
+      await expect(client[method](RUN_ID)).rejects.toThrow(
+        `sessionId and traceId must be provided to ${method}()`,
+      );
+      expect(calls).toHaveLength(0);
+    },
+  );
+
+  it.each(["shareRun", "unshareRun"] as const)(
+    "%s() without ids warns and stays on v1 when ClickHouse is on",
+    async (method) => {
+      _resetWarnedMessages();
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const emit = jest
+        .spyOn(process, "emitWarning")
+        .mockImplementation(() => {});
+      const { client, calls } = makeClient(
+        200,
+        { share_token: SHARE_TOKEN },
+        undefined,
+        { ch_query_enabled: true, sdb_query_enabled: true },
+      );
+      try {
+        await client[method](RUN_ID);
+        const messages = [...warn.mock.calls, ...emit.mock.calls].map((c) =>
+          String(c[0]),
+        );
+        expect(
+          messages.filter((m) =>
+            m.includes(`Calling ${method}() without sessionId and traceId`),
+          ),
+        ).toHaveLength(1);
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toMatchObject({
+          method: method === "shareRun" ? "PUT" : "DELETE",
+          path: `/runs/${RUN_ID}/share`,
+        });
+      } finally {
+        warn.mockRestore();
+        emit.mockRestore();
+      }
+    },
+  );
+
+  it.each([
+    ["shareRun", { sessionId }],
+    ["shareRun", { traceId }],
+    ["unshareRun", { sessionId }],
+    ["unshareRun", { traceId }],
+  ] as const)("%s() rejects a single id %j", async (method, ids) => {
+    const { client, calls } = makeClient(200, {});
+    await expect(client[method](RUN_ID, ids)).rejects.toThrow(
+      "sessionId and traceId must be passed together",
+    );
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("annotation queue and group runs deprecations", () => {
   const QUEUE_ID = "00000000-0000-4000-8000-000000000031";
   const RUN_ID = "00000000-0000-4000-8000-000000000032";
