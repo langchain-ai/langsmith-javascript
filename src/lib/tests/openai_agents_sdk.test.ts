@@ -1359,6 +1359,67 @@ describe("OpenAIAgentsTracingProcessor", () => {
         output_token_details: { reasoning: 7 },
       });
     });
+
+    test("records response span cache writes as cache_creation", async () => {
+      const trace = createMockTrace("trace-13c", "Test Agent");
+      const responseSpan = createMockSpan("trace-13c", "span-resp-cw", null, {
+        type: "response",
+        response_id: "resp-cache-write",
+        _input: "hello",
+        _response: {
+          model: "gpt-6.1-sol",
+          output: [{ type: "message", content: "hi" }],
+          usage: {
+            input_tokens: 80,
+            output_tokens: 40,
+            total_tokens: 120,
+            input_tokens_details: { cached_tokens: 30, cache_write_tokens: 25 },
+            output_tokens_details: { reasoning_tokens: 7 },
+          },
+        },
+      });
+
+      await processor.onTraceStart(trace);
+      await processor.onSpanStart(responseSpan);
+      await processor.onSpanEnd(responseSpan);
+      await processor.onTraceEnd(trace);
+
+      await client.awaitPendingTraceBatches();
+
+      const tree = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+      const responseNode = tree.nodes.find((n) => n.includes("Response"));
+      expect(
+        tree.data[responseNode!].extra?.metadata?.usage_metadata
+          ?.input_token_details,
+      ).toEqual({ cache_read: 30, cache_creation: 25 });
+    });
+
+    test("records generation span cache writes as cache_creation", async () => {
+      const trace = createMockTrace("trace-13d", "Test Agent");
+      const generationSpan = createMockSpan("trace-13d", "span-gen-cw", null, {
+        type: "generation",
+        model: "gpt-6.1-sol",
+        usage: {
+          input_tokens: 100,
+          output_tokens: 50,
+          details: { cached_tokens: 20, cache_write_tokens: 15 },
+        },
+      });
+
+      await processor.onTraceStart(trace);
+      await processor.onSpanStart(generationSpan);
+      await processor.onSpanEnd(generationSpan);
+      await processor.onTraceEnd(trace);
+
+      await client.awaitPendingTraceBatches();
+
+      const tree = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+      const generationNode = tree.nodes.find((n) => n.includes("Generation"));
+      expect(
+        tree.data[generationNode!].extra?.metadata?.usage_metadata
+          ?.input_token_details,
+      ).toEqual({ cache_read: 20, cache_creation: 15 });
+    });
   });
 
   describe("shutdown and flush", () => {

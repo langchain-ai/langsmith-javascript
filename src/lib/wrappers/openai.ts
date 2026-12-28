@@ -259,17 +259,39 @@ function isChatCompletionUsage(
   return usage != null && typeof usage === "object" && "prompt_tokens" in usage;
 }
 
+// OpenAI reports Priority processing as "fast" on newer models; price maps
+// store that tier under priority_* keys.
+const SERVICE_TIER_KEYS: Record<string, string | undefined> = {
+  priority: "priority",
+  fast: "priority",
+  flex: "flex",
+  ultrafast: "ultrafast",
+};
+
+function cacheWriteDetail(
+  key: string,
+  details: unknown,
+): Record<string, number> {
+  const value = (details as Record<string, unknown> | null | undefined)
+    ?.cache_write_tokens;
+  // Zero writes are dropped so runs without them keep their old shape.
+  return typeof value === "number" && value > 0 ? { [key]: value } : {};
+}
+
 function processChatCompletion(outputs: KVMap): KVMap {
   const openAICompletion = outputs as
     OpenAI.ChatCompletion | OpenAI.Responses.Response;
-  const recognizedServiceTier = ["priority", "flex"].includes(
-    openAICompletion.service_tier ?? "",
-  )
-    ? openAICompletion.service_tier
+  const recognizedServiceTier = openAICompletion.service_tier
+    ? SERVICE_TIER_KEYS[openAICompletion.service_tier as string]
     : undefined;
   const serviceTierPrefix = recognizedServiceTier
     ? `${recognizedServiceTier}_`
     : "";
+  // Price maps store standard cache writes as "cache_creation" and tiered
+  // ones as "<tier>_cache_write".
+  const cacheWriteKey = recognizedServiceTier
+    ? `${serviceTierPrefix}cache_write`
+    : "cache_creation";
   // copy the original object, minus usage
   const result = { ...openAICompletion } as KVMap;
   const usage = openAICompletion.usage;
@@ -291,6 +313,7 @@ function processChatCompletion(outputs: KVMap): KVMap {
           [`${serviceTierPrefix}cache_read`]:
             usage.prompt_tokens_details?.cached_tokens,
         }),
+        ...cacheWriteDetail(cacheWriteKey, usage.prompt_tokens_details),
       };
       outputTokenDetails = {
         ...(usage.completion_tokens_details?.audio_tokens !== null && {
@@ -310,6 +333,7 @@ function processChatCompletion(outputs: KVMap): KVMap {
           [`${serviceTierPrefix}cache_read`]:
             usage.input_tokens_details?.cached_tokens,
         }),
+        ...cacheWriteDetail(cacheWriteKey, usage.input_tokens_details),
       };
       outputTokenDetails = {
         ...(usage.output_tokens_details?.reasoning_tokens !== null && {
@@ -319,12 +343,13 @@ function processChatCompletion(outputs: KVMap): KVMap {
       };
     }
     if (recognizedServiceTier) {
-      // Avoid counting cache read and reasoning tokens towards the
+      // Avoid counting cache read/write and reasoning tokens towards the
       // service tier token count since service tier tokens are already
       // priced differently
       inputTokenDetails[recognizedServiceTier] =
         inputTokens -
-        (inputTokenDetails[`${serviceTierPrefix}cache_read`] ?? 0);
+        (inputTokenDetails[`${serviceTierPrefix}cache_read`] ?? 0) -
+        (inputTokenDetails[cacheWriteKey] ?? 0);
       outputTokenDetails[recognizedServiceTier] =
         outputTokens -
         (outputTokenDetails[`${serviceTierPrefix}reasoning`] ?? 0);

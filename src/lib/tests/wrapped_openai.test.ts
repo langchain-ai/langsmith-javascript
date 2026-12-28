@@ -310,3 +310,125 @@ test("completions", async () => {
     extra: { metadata: { thing1: "thing2" } },
   });
 });
+
+describe("usage_metadata service tier and cache writes", () => {
+  async function traceResponse(response: Record<string, unknown>) {
+    const openaiFetch = jest
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(response));
+    const { client, callSpy } = mockClient();
+    const openai = wrapOpenAI(
+      new OpenAI({
+        apiKey: "MOCK",
+        baseURL: "https://openai.example.test/v1",
+        fetch: openaiFetch,
+        maxRetries: 0,
+      }),
+      { client, tracingEnabled: true },
+    );
+    if ("choices" in response) {
+      await openai.chat.completions.create({
+        model: "gpt-6.1-sol",
+        messages: [{ role: "user", content: "hi" }],
+      });
+    } else {
+      await openai.responses.create({ model: "gpt-6.1-sol", input: "hi" });
+    }
+    const tree = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+    return tree.data[tree.nodes[0]].outputs?.usage_metadata;
+  }
+
+  const responsesBody = (serviceTier: string, inputDetails: object) => ({
+    id: "resp_test",
+    object: "response",
+    status: "completed",
+    model: "gpt-6.1-sol",
+    service_tier: serviceTier,
+    output: [],
+    usage: {
+      input_tokens: 100,
+      input_tokens_details: inputDetails,
+      output_tokens: 20,
+      output_tokens_details: { reasoning_tokens: 5 },
+      total_tokens: 120,
+    },
+  });
+
+  const chatBody = (serviceTier: string, inputDetails: object) => ({
+    id: "chatcmpl_test",
+    object: "chat.completion",
+    created: 0,
+    model: "gpt-6.1-sol",
+    service_tier: serviceTier,
+    choices: [
+      {
+        index: 0,
+        finish_reason: "stop",
+        message: { role: "assistant", content: "hi" },
+      },
+    ],
+    usage: {
+      prompt_tokens: 100,
+      prompt_tokens_details: inputDetails,
+      completion_tokens: 20,
+      completion_tokens_details: { reasoning_tokens: 5 },
+      total_tokens: 120,
+    },
+  });
+
+  test.each([
+    ["responses", "priority", "priority"],
+    ["responses", "fast", "priority"],
+    ["responses", "flex", "flex"],
+    ["responses", "ultrafast", "ultrafast"],
+    ["chat", "fast", "priority"],
+    ["chat", "flex", "flex"],
+  ])(
+    "%s with tier %s prices cache writes under %s_cache_write",
+    async (api, serviceTier, prefix) => {
+      const details = { cached_tokens: 40, cache_write_tokens: 30 };
+      const body =
+        api === "chat"
+          ? chatBody(serviceTier, details)
+          : responsesBody(serviceTier, details);
+
+      const usage = await traceResponse(body);
+
+      expect(usage.input_token_details).toEqual({
+        [prefix]: 30,
+        [`${prefix}_cache_read`]: 40,
+        [`${prefix}_cache_write`]: 30,
+      });
+      expect(usage.output_token_details).toEqual({
+        [prefix]: 15,
+        [`${prefix}_reasoning`]: 5,
+      });
+    },
+  );
+
+  test.each(["responses", "chat"])(
+    "%s on the default tier records cache writes as cache_creation",
+    async (api) => {
+      const details = { cached_tokens: 40, cache_write_tokens: 30 };
+      const body =
+        api === "chat"
+          ? chatBody("default", details)
+          : responsesBody("default", details);
+
+      const usage = await traceResponse(body);
+
+      expect(usage.input_token_details).toEqual({
+        cache_read: 40,
+        cache_creation: 30,
+      });
+    },
+  );
+
+  test("zero cache writes are omitted", async () => {
+    const usage = await traceResponse(
+      responsesBody("default", { cached_tokens: 40, cache_write_tokens: 0 }),
+    );
+
+    expect(usage.input_token_details).toEqual({ cache_read: 40 });
+  });
+});

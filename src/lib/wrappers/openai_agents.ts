@@ -411,6 +411,12 @@ function createUsageMetadata(
     if (typeof details.cached_tokens === "number") {
       inputTokenDetails.cache_read = details.cached_tokens;
     }
+    if (
+      typeof details.cache_write_tokens === "number" &&
+      details.cache_write_tokens > 0
+    ) {
+      inputTokenDetails.cache_creation = details.cache_write_tokens;
+    }
     if (typeof details.reasoning_tokens === "number") {
       outputTokenDetails.reasoning = details.reasoning_tokens;
     }
@@ -437,7 +443,7 @@ function createUsageMetadata(
  * ```
  * {
  *   input_tokens, output_tokens, total_tokens,
- *   input_tokens_details: { cached_tokens },
+ *   input_tokens_details: { cached_tokens, cache_write_tokens },
  *   output_tokens_details: { reasoning_tokens },
  * }
  * ```
@@ -466,6 +472,14 @@ function createResponsesUsageMetadata(
     Record<string, unknown> | undefined;
   if (inputDetails && typeof inputDetails.cached_tokens === "number") {
     inputTokenDetails.cache_read = inputDetails.cached_tokens;
+  }
+  // Zero writes are dropped so runs without them keep their old shape.
+  if (
+    inputDetails &&
+    typeof inputDetails.cache_write_tokens === "number" &&
+    inputDetails.cache_write_tokens > 0
+  ) {
+    inputTokenDetails.cache_creation = inputDetails.cache_write_tokens;
   }
 
   const outputDetails = usage.output_tokens_details as
