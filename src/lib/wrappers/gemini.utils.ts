@@ -44,10 +44,14 @@ export const createGeminiUsageMetadata = (
     return usage.thoughtsTokenCount || 0;
   })();
 
+  const toolUsePromptTokens =
+    "toolUsePromptTokenCount" in usage ? usage.toolUsePromptTokenCount || 0 : 0;
+
   const usageMetadata: LangSmithUsageMetadata = {
     input_tokens: inputTokens,
     output_tokens: outputTokens,
-    total_tokens: usage.totalTokenCount || inputTokens + outputTokens,
+    total_tokens:
+      usage.totalTokenCount || inputTokens + outputTokens + toolUsePromptTokens,
   };
 
   // Add input token details if available

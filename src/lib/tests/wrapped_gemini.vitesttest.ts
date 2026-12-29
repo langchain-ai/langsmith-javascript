@@ -180,6 +180,7 @@ describe("create usage metadata", () => {
       promptTokenCount: 100,
       candidatesTokenCount: 150_000,
       thoughtsTokenCount: 80_000,
+      toolUsePromptTokenCount: 25,
     };
 
     const result = createGeminiUsageMetadata(usage);
@@ -187,7 +188,7 @@ describe("create usage metadata", () => {
     expect(result).toEqual({
       input_tokens: 100,
       output_tokens: 230_000,
-      total_tokens: 230_100,
+      total_tokens: 230_125,
       input_token_details: {
         cache_read: undefined,
         cache_read_over_200k: undefined,
