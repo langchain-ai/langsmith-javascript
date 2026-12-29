@@ -1004,6 +1004,11 @@ export namespace AuditLogListResponse {
         duration_milliseconds?: number | null;
 
         /**
+         * Claims of a token minted for a federated agent without a deployment.
+         */
+        federated_agent_access_token?: Enrichments.FederatedAgentAccessToken | null;
+
+        /**
          * Workload that acted as a service account under a federation rule.
          */
         federated_workload?: Enrichments.FederatedWorkload | null;
@@ -1155,6 +1160,40 @@ export namespace AuditLogListResponse {
           ls_env?: string;
 
           ls_environment_id?: string;
+
+          ls_federation_rule_id?: string;
+
+          ls_service_account_id?: string;
+
+          ls_user_id?: string;
+        }
+
+        /**
+         * Claims of a token minted for a federated agent without a deployment.
+         */
+        export interface FederatedAgentAccessToken {
+          aud: string;
+
+          exp: string;
+
+          jti: string;
+
+          ls_agent_environment_id: string;
+
+          ls_agent_id: string;
+
+          ls_agent_uuid: string;
+
+          ls_env: string;
+
+          ls_proof: string;
+
+          sub: string;
+
+          /**
+           * User the agent acts for, not the actor of the mint.
+           */
+          ls_user_id?: string;
         }
 
         /**
