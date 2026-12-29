@@ -723,7 +723,11 @@ describe("Client", () => {
       });
       const paths = () =>
         mockFetch.mock.calls.map(([url]) => new URL(String(url)).pathname);
-      return { client, paths };
+      const bodies = () =>
+        mockFetch.mock.calls.map(([, init]) =>
+          init?.body ? JSON.parse(init.body as string) : undefined,
+        );
+      return { client, paths, bodies };
     };
 
     it("throws without a sessionId on a SmithDB-only deployment", async () => {
@@ -753,6 +757,29 @@ describe("Client", () => {
         score: 1,
         projectId: "550e8400-e29b-41d4-a716-446655440001",
       });
+    });
+
+    it("sends the sessionId and startTime of a presigned token", async () => {
+      const runId = "550e8400-e29b-41d4-a716-446655440000";
+      const sessionId = "550e8400-e29b-41d4-a716-446655440001";
+      const { client, paths, bodies } = infoClient(true);
+
+      await client.createPresignedFeedbackToken(runId, "Foo", {
+        sessionId,
+        startTime: Date.UTC(2026, 11, 1),
+      });
+      expect(paths()).toEqual(["/feedback/tokens"]);
+      expect(bodies()[0]).toEqual(
+        expect.objectContaining({
+          run_id: runId,
+          session_id: sessionId,
+          start_time: "2026-12-01T00:00:00.000Z",
+        }),
+      );
+
+      // The token is still created without one.
+      await client.createPresignedFeedbackToken(runId, "Foo");
+      expect(paths()).toEqual(["/feedback/tokens", "/feedback/tokens"]);
     });
 
     it("accepts the params-object overload, which requires sessionId", async () => {

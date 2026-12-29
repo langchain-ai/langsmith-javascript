@@ -6670,6 +6670,10 @@ export class Client implements LangSmithTracingClientInterface {
    * @param feedbackKey The feedback key.
    * @param options Additional options for the token.
    * @param options.expiration The expiration time for the token.
+   * @param options.sessionId The session (project) ID of the run. Recommended:
+   *   without it, the token may stop accepting feedback a few hours after the run.
+   * @param options.startTime The start time of the run, as an ISO 8601 string or
+   *   epoch milliseconds. Better performance if provided.
    *
    * @returns A promise that resolves to a FeedbackIngestToken.
    */
@@ -6679,15 +6683,30 @@ export class Client implements LangSmithTracingClientInterface {
     {
       expiration,
       feedbackConfig,
+      sessionId,
+      startTime,
     }: {
       expiration?: string | TimeDelta;
       feedbackConfig?: FeedbackConfig;
+      sessionId?: string;
+      startTime?: number | string;
     } = {},
   ): Promise<FeedbackIngestToken> {
+    if (sessionId === undefined) {
+      warnOnce(
+        "Pass sessionId when creating a presigned feedback token. Without it, the token " +
+          "may stop accepting feedback a few hours after the run.",
+      );
+    }
     const body: KVMap = {
       run_id: runId,
       feedback_key: feedbackKey,
       feedback_config: feedbackConfig,
+      session_id: sessionId,
+      start_time:
+        typeof startTime === "number"
+          ? new Date(startTime).toISOString()
+          : startTime,
     };
     if (expiration) {
       if (typeof expiration === "string") {
