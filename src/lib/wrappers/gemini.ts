@@ -74,6 +74,7 @@ const chatAggregator = (input: unknown): KVMap => {
             } else if ("functionCall" in part && part.functionCall) {
               toolCalls.push({
                 type: "function",
+                id: part.functionCall.id || `call_${toolCalls.length}`,
                 function: {
                   name: part.functionCall.name || "",
                   arguments: JSON.stringify(part.functionCall.args || {}),
@@ -220,11 +221,21 @@ function processGeminiInputs(inputs: KVMap): KVMap {
                   detail: "high",
                 },
               });
+            } else if (part.functionCall) {
+              contentParts.push({
+                type: "function_call",
+                function_call: {
+                  id: part.functionCall.id,
+                  name: part.functionCall.name,
+                  arguments: part.functionCall.args ?? {},
+                },
+              });
             } else if ("functionResponse" in part) {
               const funcResponse = part.functionResponse;
               contentParts.push({
-                type: "function_response", //TODO: add testing for function_response
+                type: "function_response",
                 function_response: {
+                  id: funcResponse?.id,
                   name: funcResponse?.name,
                   response: funcResponse?.response || {},
                 },
@@ -309,6 +320,7 @@ function processGeminiOutputs(outputs: Record<string, unknown>): KVMap {
         } else if ("functionCall" in part && part.functionCall) {
           toolCalls.push({
             type: "function",
+            id: part.functionCall.id || `call_${toolCalls.length}`,
             function: {
               name: part.functionCall.name || "",
               arguments: JSON.stringify(part.functionCall.args || {}),

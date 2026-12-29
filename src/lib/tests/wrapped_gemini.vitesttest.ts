@@ -41,6 +41,69 @@ describe("wrapGemini inputs", () => {
       { role: "user", content: "And its second city?" },
     ]);
   });
+
+  it("preserves provider IDs and adds positional IDs only to output calls", async () => {
+    const { client, callSpy } = mockClient();
+    const identified = {
+      name: "weather",
+      id: "tokyo",
+      args: { city: "Tokyo" },
+    };
+    const idless = { name: "weather", args: { city: "Lyon" } };
+    const parts = [{ functionCall: identified }, { functionCall: idless }];
+    const result = { name: "weather", id: "tokyo", response: { ok: true } };
+    const response = { candidates: [{ content: { role: "model", parts } }] };
+    const gemini = wrapGemini(
+      {
+        models: {
+          generateContent: async (_params: GenerateContentParameters) =>
+            response,
+          generateContentStream: async function* (
+            _params: GenerateContentParameters,
+          ) {
+            yield response;
+          },
+        },
+      },
+      { client, tracingEnabled: true },
+    );
+
+    const request = {
+      model: "gemini-2.5-flash",
+      contents: [
+        { role: "model", parts },
+        { role: "user", parts: [{ functionResponse: result }] },
+      ],
+    };
+    await gemini.models.generateContent(request);
+    const stream = await gemini.models.generateContentStream(request);
+    for await (const chunk of stream) expect(chunk).toEqual(response);
+
+    const { data } = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+    const [generated, streamed] = Object.values(data);
+    expect(generated.inputs.messages).toEqual([
+      {
+        role: "assistant",
+        content: [identified, idless].map(({ args, ...call }) => ({
+          type: "function_call",
+          function_call: { ...call, arguments: args },
+        })),
+      },
+      {
+        role: "user",
+        content: [{ type: "function_response", function_response: result }],
+      },
+    ]);
+    const expectedCalls = [identified, { ...idless, id: "call_1" }].map(
+      ({ args, name, id }) => ({
+        type: "function",
+        id,
+        function: { name, arguments: JSON.stringify(args) },
+      }),
+    );
+    expect(generated.outputs?.tool_calls).toEqual(expectedCalls);
+    expect(streamed.outputs?.tool_calls).toEqual(expectedCalls);
+  });
 });
 
 describe("create usage metadata", () => {
