@@ -138,6 +138,14 @@ export interface ProxyConfig {
 
   no_proxy?: Array<string>;
 
+  /**
+   * Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+   * do with HTTP(S) egress that no access list, rule or callback has decided. The
+   * handler answers tunnel, forward, inspect, respond or deny; it is never asked
+   * about LangSmith or the platform's own hosts.
+   */
+  outbound?: ProxyConfig.Outbound;
+
   rules?: Array<ProxyConfig.Rule>;
 }
 
@@ -168,6 +176,56 @@ export namespace ProxyConfig {
   }
 
   export namespace Callback {
+    export interface RequestHeader {
+      name: string;
+
+      type: 'plaintext' | 'opaque' | 'workspace_secret';
+
+      is_set?: boolean;
+
+      value?: string;
+    }
+  }
+
+  /**
+   * Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+   * do with HTTP(S) egress that no access list, rule or callback has decided. The
+   * handler answers tunnel, forward, inspect, respond or deny; it is never asked
+   * about LangSmith or the platform's own hosts.
+   */
+  export interface Outbound {
+    /**
+     * URL is the handler's endpoint, validated as a callback URL.
+     */
+    url: string;
+
+    /**
+     * InterceptHTTPS lets the handler answer forward, inspect or respond for HTTPS
+     * destinations, which terminates TLS for them with the proxy's CA. When false the
+     * handler can only tunnel or deny an HTTPS destination.
+     */
+    intercept_https?: boolean;
+
+    /**
+     * RequestHeaders are sent verbatim on every call to URL. Plaintext or opaque;
+     * workspace secrets are not allowed.
+     */
+    request_headers?: Array<Outbound.RequestHeader>;
+
+    /**
+     * TimeoutSeconds bounds each call to URL; on timeout the request is refused
+     * with 502. Default 10.
+     */
+    timeout_seconds?: number;
+
+    /**
+     * TTLSeconds is how long an answer is cached when it names no ttl_seconds of its
+     * own; 0 disables caching. Default 60.
+     */
+    ttl_seconds?: number;
+  }
+
+  export namespace Outbound {
     export interface RequestHeader {
       name: string;
 
