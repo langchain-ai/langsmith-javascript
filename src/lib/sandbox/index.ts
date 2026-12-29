@@ -61,6 +61,7 @@ export type {
   SandboxCallback,
   SandboxCallbackIdentity,
   SandboxCallbackRequest,
+  SandboxCommandExitEvent,
   SandboxTokenVerifierConfig,
   SandboxUser,
   VerifyCallbackOptions,

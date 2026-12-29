@@ -9,6 +9,7 @@ export const USER_TOKEN_HEADER = "X-Langsmith-User-Token";
 export const CALLBACK_SIGNATURE_HEADER = "X-LangSmith-Signature-JWT";
 
 const CALLBACK_SUBJECT = "langsmith-sandbox-callback";
+const COMMAND_EXIT_SUBJECT = "langsmith-sandbox-command-exit";
 const JWKS_PATH = "/.well-known/jwks.json";
 const CALLBACK_JWKS_PATH = "/api/v2/sandboxes/jwks.json";
 const JWKS_TTL_MS = 300_000;
@@ -51,6 +52,21 @@ export interface SandboxCallback {
   port: number;
   identity: SandboxCallbackIdentity;
   request?: SandboxCallbackRequest;
+}
+
+/** A verified command-exit webhook payload. */
+export interface SandboxCommandExitEvent {
+  event: "command.exited";
+  identity: SandboxCallbackIdentity;
+  sandbox_name?: string;
+  command_id: string;
+  status: string;
+  exit_code?: number;
+  reason?: string;
+  finished_at: string;
+  stdout_size_bytes: number;
+  stderr_size_bytes: number;
+  metadata?: Record<string, unknown>;
 }
 
 export interface SandboxTokenVerifierConfig {
@@ -469,7 +485,12 @@ export class SandboxTokenVerifier {
       options.issuer,
     );
     const sub = claims.sub;
-    if (typeof sub !== "string" || !sub || sub === CALLBACK_SUBJECT) {
+    if (
+      typeof sub !== "string" ||
+      !sub ||
+      sub === CALLBACK_SUBJECT ||
+      sub === COMMAND_EXIT_SUBJECT
+    ) {
       fail("token is not a user token");
     }
     return {
@@ -486,10 +507,12 @@ export class SandboxTokenVerifier {
     };
   }
 
-  /** Verify a proxy callback request and return its parsed payload. */
-  async verifyCallback(
+  private async verifySignedBody(
     options: VerifyCallbackOptions,
-  ): Promise<SandboxCallback> {
+    subject: string,
+    wrongSubjectMsg: string,
+    bodyLabel: string,
+  ): Promise<unknown> {
     const claims = await this.verify(
       options.signature,
       CALLBACK_ALGORITHMS,
@@ -497,22 +520,30 @@ export class SandboxTokenVerifier {
       options.aud,
       options.issuer,
     );
-    if (claims.sub !== CALLBACK_SUBJECT) {
-      fail("signature is not a callback signature");
-    }
+    if (claims.sub !== subject) fail(wrongSubjectMsg);
     const expected = claims.body_sha256;
     if (typeof expected !== "string") fail("signature has no body hash");
     const raw = toBytes(options.body);
     const digest = hex(await subtle().digest("SHA-256", raw));
     if (!timingSafeEqual(expected, digest))
       fail("body does not match signature");
-
-    let payload: SandboxCallback;
     try {
-      payload = JSON.parse(new TextDecoder().decode(raw));
+      return JSON.parse(new TextDecoder().decode(raw));
     } catch (e) {
-      fail(`malformed callback body: ${(e as Error).message}`);
+      fail(`malformed ${bodyLabel} body: ${(e as Error).message}`);
     }
+  }
+
+  /** Verify a proxy callback request and return its parsed payload. */
+  async verifyCallback(
+    options: VerifyCallbackOptions,
+  ): Promise<SandboxCallback> {
+    const payload = (await this.verifySignedBody(
+      options,
+      CALLBACK_SUBJECT,
+      "signature is not a callback signature",
+      "callback",
+    )) as SandboxCallback;
     const id = payload?.identity;
     if (
       typeof payload?.host !== "string" ||
@@ -521,6 +552,37 @@ export class SandboxTokenVerifier {
       typeof id.sandbox_id !== "string"
     ) {
       fail("malformed callback body");
+    }
+    return payload;
+  }
+
+  /** Verify a signed command-exit webhook request and return its parsed payload. */
+  async verifyCommandExit(
+    options: VerifyCallbackOptions & { aud: AudienceMatcher },
+  ): Promise<SandboxCommandExitEvent> {
+    if (!options.aud) {
+      fail("audience is required");
+    }
+    const payload = (await this.verifySignedBody(
+      options,
+      COMMAND_EXIT_SUBJECT,
+      "signature is not a command-exit signature",
+      "command-exit",
+    )) as SandboxCommandExitEvent;
+    const id = payload?.identity;
+    if (
+      payload?.event !== "command.exited" ||
+      typeof payload.command_id !== "string" ||
+      !payload.command_id ||
+      typeof payload.status !== "string" ||
+      !payload.status ||
+      typeof payload.finished_at !== "string" ||
+      typeof id?.tenant_id !== "string" ||
+      !id.tenant_id ||
+      typeof id.sandbox_id !== "string" ||
+      !id.sandbox_id
+    ) {
+      fail("malformed command-exit body");
     }
     return payload;
   }

@@ -24,6 +24,7 @@ export {
   type CommandHistoryQueryParams,
   type CommandHistoryRetrieveOutputParams,
 } from './command-history';
+export { Commands, type CommandCreateResponse, type CommandCreateParams } from './commands';
 export {
   NetworkLogs,
   type NetworkActivity,

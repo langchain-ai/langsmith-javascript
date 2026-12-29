@@ -27,6 +27,8 @@ import {
   CommandHistoryRetrieveOutputResponse,
   CommandHistoryRetrieveParams,
 } from './command-history';
+import * as CommandsAPI from './commands';
+import { CommandCreateParams, CommandCreateResponse, Commands } from './commands';
 import * as NetworkLogsAPI from './network-logs';
 import {
   NetworkActivity,
@@ -70,6 +72,7 @@ import {
 import { RequestOptions } from '../../internal/request-options';
 
 export class Sandboxes extends APIResource {
+  commands: CommandsAPI.Commands = new CommandsAPI.Commands(this._client);
   commandHistory: CommandHistoryAPI.CommandHistoryResource = new CommandHistoryAPI.CommandHistoryResource(
     this._client,
   );
@@ -1805,6 +1808,7 @@ export interface SandboxListUsageCostsParams extends ItemsCursorGetPaginationPar
   resource_type?: 'SANDBOX' | 'SNAPSHOT';
 }
 
+Sandboxes.Commands = Commands;
 Sandboxes.CommandHistoryResource = CommandHistoryResource;
 Sandboxes.NetworkLogs = NetworkLogs;
 Sandboxes.Boxes = Boxes;
@@ -1827,6 +1831,12 @@ export declare namespace Sandboxes {
     type SandboxRetrieveUsageResponse as SandboxRetrieveUsageResponse,
     type SandboxListUsageCostsResponsesItemsCursorGetPagination as SandboxListUsageCostsResponsesItemsCursorGetPagination,
     type SandboxListUsageCostsParams as SandboxListUsageCostsParams,
+  };
+
+  export {
+    Commands as Commands,
+    type CommandCreateResponse as CommandCreateResponse,
+    type CommandCreateParams as CommandCreateParams,
   };
 
   export {

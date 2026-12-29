@@ -746,6 +746,16 @@ Methods:
 - <code title="get /api/v2/sandboxes/usage/costs">client.sandboxes.<a href="./src/resources/sandboxes/sandboxes.ts">listUsageCosts</a>({ ...params }) -> SandboxListUsageCostsResponsesItemsCursorGetPagination</code>
 - <code title="get /api/v2/sandboxes/usage">client.sandboxes.<a href="./src/resources/sandboxes/sandboxes.ts">retrieveUsage</a>() -> SandboxRetrieveUsageResponse</code>
 
+## Commands
+
+Types:
+
+- <code><a href="./src/resources/sandboxes/commands.ts">CommandCreateResponse</a></code>
+
+Methods:
+
+- <code title="post /api/v2/sandboxes/{sandbox_id}/commands">client.sandboxes.commands.<a href="./src/resources/sandboxes/commands.ts">create</a>(sandboxID, { ...params }) -> CommandCreateResponse</code>
+
 ## CommandHistory
 
 Types:

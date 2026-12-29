@@ -549,6 +549,63 @@ describe("SandboxTokenVerifier", () => {
     });
   });
 
+  describe("verifyCommandExit", () => {
+    const exitBody = () =>
+      JSON.stringify({
+        event: "command.exited",
+        identity: { tenant_id: "t-1", sandbox_id: "sb-1" },
+        sandbox_name: "my-box",
+        command_id: "cmd-1",
+        status: "SUCCEEDED",
+        exit_code: 0,
+        finished_at: "2026-12-27T16:00:00Z",
+        stdout_size_bytes: 25,
+        stderr_size_bytes: 2,
+        metadata: { task_id: "task-1" },
+      });
+
+    it("verifies a valid command-exit webhook", async () => {
+      const body = exitBody();
+      const signature = await signCallback(
+        callbackClaims(body, { sub: "langsmith-sandbox-command-exit" }),
+      );
+      const ev = await verifier().verifyCommandExit({
+        body,
+        signature,
+        aud: CALLBACK_URL,
+        issuer: APP_URL,
+      });
+      expect(ev.event).toBe("command.exited");
+      expect(ev.sandbox_name).toBe("my-box");
+      expect(ev.command_id).toBe("cmd-1");
+      expect(ev.status).toBe("SUCCEEDED");
+      expect(ev.exit_code).toBe(0);
+      expect(ev.metadata).toEqual({ task_id: "task-1" });
+    });
+
+    it("rejects a proxy callback subject", async () => {
+      const body = exitBody();
+      const signature = await signCallback(callbackClaims(body));
+      await expect(
+        verifier().verifyCommandExit({ body, signature, aud: CALLBACK_URL }),
+      ).rejects.toThrow("not a command-exit signature");
+    });
+
+    it("rejects a wrong audience", async () => {
+      const body = exitBody();
+      const signature = await signCallback(
+        callbackClaims(body, { sub: "langsmith-sandbox-command-exit" }),
+      );
+      await expect(
+        verifier().verifyCommandExit({
+          body,
+          signature,
+          aud: "https://other.example.com/hook",
+        }),
+      ).rejects.toThrow("audience");
+    });
+  });
+
   describe("JWKS fetch", () => {
     it("shares one fetch across concurrent misses", async () => {
       const v = verifier();
