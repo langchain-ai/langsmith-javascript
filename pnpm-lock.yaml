@@ -176,8 +176,8 @@ importers:
         specifier: ^1.6.5
         version: 1.6.9(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-proto@0.302.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(openai@7.68.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-proto@0.302.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(openai@7.68.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       mongoose:
-        specifier: ^9.5.0
-        version: 9.13.2(@mongodb-js/zstd@7.0.1)
+        specifier: ^9.13.5
+        version: 9.13.5(@mongodb-js/zstd@7.0.1)
       msw:
         specifier: ^3.0.10
         version: 3.0.10(@types/node@26.6.11)(graphql@16.14.2)(typescript@6.0.3)(vite@7.3.8(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -7035,10 +7035,10 @@ packages:
       socks:
         optional: true
 
-  mongoose@9.13.2:
+  mongoose@9.13.5:
     resolution:
       {
-        integrity: sha512-feQdih/gpEsJmbsI/DkC8hHj6Fmh+HAh4ll7nezQx4eiKctKl8Yr6aQnDyQpsWDxCwbA3r/V5mr5vHEWfuwtqA==,
+        integrity: sha512-+ZuNeMomvOm5A2SkvHZMzk5nllyw9TCT3bcdzeZFkxOBVJGtKgfHQk5aEuRaYcaB4YMKTwFpaPOCrWFiD9f9xg==,
       }
     engines: { node: '>=20.19.0' }
 
@@ -13960,7 +13960,7 @@ snapshots:
     optionalDependencies:
       '@mongodb-js/zstd': 7.0.1
 
-  mongoose@9.13.2(@mongodb-js/zstd@7.0.1):
+  mongoose@9.13.5(@mongodb-js/zstd@7.0.1):
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1
