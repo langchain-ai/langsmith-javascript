@@ -16,4 +16,4 @@ minimumReleaseAgeExclude:
   - cross-spawn@7.1.2
   - minimatch@11.0.25
   - '@isaacs/nonrecursive-glob-match@1.1.13'
-  - tar@8.1.4
+  - tar@8.2.1
