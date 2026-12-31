@@ -127,7 +127,11 @@
     "uuid": "^11.1.1",
     "systeminformation": "^5.33.16",
     "tar@7.5.22": "8.2.1",
-    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
+    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+    "aggregate-error": "npm:@socketregistry/aggregate-error@^1",
+    "es-set-tostringtag": "npm:@socketregistry/es-set-tostringtag@^1",
+    "hasown": "npm:@socketregistry/hasown@^1",
+    "side-channel": "npm:@socketregistry/side-channel@^1"
   },
   "pnpm": {
     "overrides": {
@@ -160,7 +164,11 @@
       "uuid": "^11.1.1",
       "systeminformation": "^5.33.16",
       "tar@7.5.22": "8.2.1",
-      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+      "aggregate-error": "npm:@socketregistry/aggregate-error@^1",
+      "es-set-tostringtag": "npm:@socketregistry/es-set-tostringtag@^1",
+      "hasown": "npm:@socketregistry/hasown@^1",
+      "side-channel": "npm:@socketregistry/side-channel@^1"
     }
   },
   "resolutions": {
@@ -193,7 +201,11 @@
     "uuid": "^11.1.1",
     "systeminformation": "^5.33.16",
     "tar@7.5.22": "8.2.1",
-    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
+    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+    "aggregate-error": "npm:@socketregistry/aggregate-error@^1",
+    "es-set-tostringtag": "npm:@socketregistry/es-set-tostringtag@^1",
+    "hasown": "npm:@socketregistry/hasown@^1",
+    "side-channel": "npm:@socketregistry/side-channel@^1"
   },
   "exports": {
     ".": {
