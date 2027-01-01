@@ -15,7 +15,7 @@
     "overrides": {
       "langsmith": "file:../../../dist",
       "zod": "4.6.7",
-      "ws@>=8.0.0 <8.23.0": "8.23.0"
+      "ws@>=8.0.0 <8.23.2": "8.23.2"
     }
   },
   "devDependencies": {
