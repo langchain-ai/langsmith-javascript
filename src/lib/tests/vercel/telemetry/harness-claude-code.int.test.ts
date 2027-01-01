@@ -1,6 +1,6 @@
 import { HarnessAgent } from "@ai-sdk/harness/agent";
 import { createClaudeCode } from "@ai-sdk/harness-claude-code";
-import { createVercelSandbox } from "@ai-sdk/sandbox-vercel";
+import { createVercelNetworkSandboxSession } from "@ai-sdk/sandbox-vercel";
 import { jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { Client } from "../../../client.js";
@@ -84,11 +84,6 @@ test.skip(
         maxTurns: 1,
         port: BRIDGE_PORT,
       }),
-      sandbox: createVercelSandbox({
-        runtime: "node24",
-        ports: [BRIDGE_PORT],
-        timeout: 10 * 60 * 1000,
-      }),
       telemetry: {
         integrations: [
           LangSmithTelemetry({
@@ -107,17 +102,27 @@ test.skip(
     });
 
     try {
-      const session = await agent.createSession({
-        sessionId: `harness-claude-code-${testRunId}`,
+      const sandboxSession = await createVercelNetworkSandboxSession({
+        image: "vercel/sandbox/node:24",
+        ports: [BRIDGE_PORT],
+        timeout: 10 * 60 * 1000,
       });
       try {
-        const result = await agent.generate({
-          session,
-          prompt: "Reply with one short sentence about observability.",
+        const session = await agent.createSession({
+          sessionId: `harness-claude-code-${testRunId}`,
+          sandboxSession,
         });
-        expect(result.text.trim().length).toBeGreaterThan(0);
+        try {
+          const result = await agent.generate({
+            session,
+            prompt: "Reply with one short sentence about observability.",
+          });
+          expect(result.text.trim().length).toBeGreaterThan(0);
+        } finally {
+          await session.destroy();
+        }
       } finally {
-        await session.destroy();
+        await sandboxSession.destroy();
       }
 
       await client.awaitPendingTraceBatches();

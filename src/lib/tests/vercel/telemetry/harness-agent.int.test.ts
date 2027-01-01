@@ -1,6 +1,6 @@
 import { HarnessAgent } from "@ai-sdk/harness/agent";
 import { createPi } from "@ai-sdk/harness-pi";
-import { createJustBashSandbox } from "@ai-sdk/sandbox-just-bash";
+import { createJustBashNetworkSandboxSession } from "@ai-sdk/sandbox-just-bash";
 import { tool } from "ai";
 import { jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
@@ -18,6 +18,16 @@ const ROOT_RUN_NAME = "AI SDK HarnessAgent with Pi";
 const TASK_FILE_NAME = "task-result.txt";
 const TASK_FILE_CONTENT = "HarnessAgent and Pi completed this task.";
 const TASK_FINAL_RESPONSE = "TASK_COMPLETE";
+
+function createPiSandbox(sessionId: string, abortSignal?: AbortSignal) {
+  // just-bash 2.14 does not propagate per-command environment variables into
+  // nested `bash -c` calls. Seed the known work directory globally until the
+  // minimum-release-age constraint allows a version containing that fix.
+  return createJustBashNetworkSandboxSession({
+    env: { WORK_DIR: `/home/user/pi-${sessionId}` },
+    abortSignal,
+  });
+}
 
 function hasNonEmptyTextOutput(outputs: unknown): boolean {
   if (outputs == null || typeof outputs !== "object") return false;
@@ -129,12 +139,6 @@ test.skip("uploads a real HarnessAgent and Pi trace", async () => {
       auth: { ANTHROPIC_API_KEY: anthropicApiKey },
       thinkingLevel: "off",
     }),
-    // just-bash 2.14 does not propagate per-command environment variables into
-    // nested `bash -c` calls. Seed the known work directory globally until the
-    // minimum-release-age constraint allows a version containing that fix.
-    sandbox: createJustBashSandbox({
-      env: { WORK_DIR: `/home/user/pi-${sessionId}` },
-    }),
     telemetry: {
       integrations: [
         LangSmithTelemetry({
@@ -153,22 +157,27 @@ test.skip("uploads a real HarnessAgent and Pi trace", async () => {
   });
 
   try {
-    const session = await agent.createSession({ sessionId });
-
+    const sandboxSession = await createPiSandbox(sessionId);
     try {
-      const result = await agent.generate({
-        session,
-        prompt: [
-          `Use the bash tool to create ${TASK_FILE_NAME} in the workspace.`,
-          `The file must contain exactly: ${TASK_FILE_CONTENT}`,
-          "Print the file contents in the same bash command to verify the write.",
-          `After writing the file, reply with exactly ${TASK_FINAL_RESPONSE}.`,
-        ].join("\n"),
-      });
-      expect(result.text.trim()).toBe(TASK_FINAL_RESPONSE);
-      expect(JSON.stringify(result.toolResults)).toContain(TASK_FILE_CONTENT);
+      const session = await agent.createSession({ sessionId, sandboxSession });
+
+      try {
+        const result = await agent.generate({
+          session,
+          prompt: [
+            `Use the bash tool to create ${TASK_FILE_NAME} in the workspace.`,
+            `The file must contain exactly: ${TASK_FILE_CONTENT}`,
+            "Print the file contents in the same bash command to verify the write.",
+            `After writing the file, reply with exactly ${TASK_FINAL_RESPONSE}.`,
+          ].join("\n"),
+        });
+        expect(result.text.trim()).toBe(TASK_FINAL_RESPONSE);
+        expect(JSON.stringify(result.toolResults)).toContain(TASK_FILE_CONTENT);
+      } finally {
+        await session.destroy();
+      }
     } finally {
-      await session.destroy();
+      await sandboxSession.destroy();
     }
 
     await client.awaitPendingTraceBatches();
@@ -413,9 +422,6 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
     id: "pi-coordinator",
     model: "claude-haiku-4-5",
     harness: createPi(piSettings),
-    sandbox: createJustBashSandbox({
-      env: { WORK_DIR: `/home/user/pi-${coordinatorSessionId}` },
-    }),
     instructions: [
       `You are a coordinator. You MUST call ${DELEGATE_TOOL_NAME} exactly once.`,
       "Do not solve the delegated task yourself and do not use any other tool.",
@@ -437,9 +443,6 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
             id: "pi-subagent",
             model: "claude-haiku-4-5",
             harness: createPi(piSettings),
-            sandbox: createJustBashSandbox({
-              env: { WORK_DIR: `/home/user/pi-${subagentSessionId}` },
-            }),
             instructions: [
               "You are an isolated subagent.",
               "Complete only the delegated task and do not call tools.",
@@ -468,19 +471,28 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
               ],
             },
           });
-          const subagentSession = await subagent.createSession({
-            sessionId: subagentSessionId,
+          const sandboxSession = await createPiSandbox(
+            subagentSessionId,
             abortSignal,
-          });
+          );
           try {
-            const result = await subagent.generate({
-              session: subagentSession,
-              prompt: task,
+            const subagentSession = await subagent.createSession({
+              sessionId: subagentSessionId,
+              sandboxSession,
               abortSignal,
             });
-            return result.text.trim();
+            try {
+              const result = await subagent.generate({
+                session: subagentSession,
+                prompt: task,
+                abortSignal,
+              });
+              return result.text.trim();
+            } finally {
+              await subagentSession.destroy();
+            }
           } finally {
-            await subagentSession.destroy();
+            await sandboxSession.destroy();
           }
         },
       }),
@@ -489,23 +501,29 @@ test.skip("uploads a nested HarnessAgent and Pi coordinator/subagent trace", asy
   });
 
   try {
-    const coordinatorSession = await coordinator.createSession({
-      sessionId: coordinatorSessionId,
-    });
+    const sandboxSession = await createPiSandbox(coordinatorSessionId);
     try {
-      const result = await coordinator.generate({
-        session: coordinatorSession,
-        prompt: [
-          `Call ${DELEGATE_TOOL_NAME} with a task that asks the isolated subagent`,
-          `to return exactly ${SUBAGENT_RESULT}.`,
-          `Then reply with exactly ${COORDINATOR_RESULT}.`,
-        ].join(" "),
+      const coordinatorSession = await coordinator.createSession({
+        sessionId: coordinatorSessionId,
+        sandboxSession,
       });
-      expect(result.text).toEqual(expect.any(String));
-      expect(result.toolResults).toEqual(expect.any(Array));
-      expect(subagentInvocationCount).toBe(1);
+      try {
+        const result = await coordinator.generate({
+          session: coordinatorSession,
+          prompt: [
+            `Call ${DELEGATE_TOOL_NAME} with a task that asks the isolated subagent`,
+            `to return exactly ${SUBAGENT_RESULT}.`,
+            `Then reply with exactly ${COORDINATOR_RESULT}.`,
+          ].join(" "),
+        });
+        expect(result.text).toEqual(expect.any(String));
+        expect(result.toolResults).toEqual(expect.any(Array));
+        expect(subagentInvocationCount).toBe(1);
+      } finally {
+        await coordinatorSession.destroy();
+      }
     } finally {
-      await coordinatorSession.destroy();
+      await sandboxSession.destroy();
     }
 
     await client.awaitPendingTraceBatches();
