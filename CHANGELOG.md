@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.16.4](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.3...v0.16.4) (2027-01-01)
+
+
+### Features
+
+* **sandbox-deployments:** share one sandbox per environment and run task tools on the platform ([288444a](https://github.com/langchain-ai/langsmith-javascript/commit/288444a4db19857e8d520d3c2c0f935ee55a6001))
+* **sandboxes:** add detached command start with keep-alive and signed exit webhooks ([592a187](https://github.com/langchain-ai/langsmith-javascript/commit/592a187093e633a46ada873e350bd53d3a812e91))
+
+
+### Bug Fixes
+
+* **agent-auth:** keep connect links right when a principal has several accounts ([e76dba1](https://github.com/langchain-ai/langsmith-javascript/commit/e76dba1da057a7e48df6aa3ecc2583e6ba4d10e5))
+
+
+### Chores
+
+* **deps-dev:** bump the minor-and-patch group across 1 directory with 18 updates ([46bc341](https://github.com/langchain-ai/langsmith-javascript/commit/46bc341edf768071b1c86c9e3f058ec87db9675c))
+* **deps-dev:** bump the minor-and-patch group across 1 directory with 21 updates ([c49edbd](https://github.com/langchain-ai/langsmith-javascript/commit/c49edbd47f1e26c964d429bc7debae7f77f8dd26))
+
+
+### Build System
+
+* **deps:** bump js-yaml from 4.3.2 to 4.3.3 in /sdks/javascript ([b88859a](https://github.com/langchain-ai/langsmith-javascript/commit/b88859a5ecaccfd5ac0f7f47b2d6e4f16b0355a3))
+* **deps:** bump minimatch from 11.0.10 to 11.0.25 in /sdks/javascript ([c3060af](https://github.com/langchain-ai/langsmith-javascript/commit/c3060af9acd4208e8482aa5e00b53fd41dbd456f))
+* **deps:** bump mongoose from 9.13.2 to 9.13.5 in /sdks/javascript ([dc34c55](https://github.com/langchain-ai/langsmith-javascript/commit/dc34c55ad28d3e4671e475bebb9bbda4dfbf2a97))
+* **deps:** bump tar from 8.1.4 to 8.2.1 in /sdks/javascript ([16238bb](https://github.com/langchain-ai/langsmith-javascript/commit/16238bba7e4fcd57c50c1aa61bc628f2d878f6a3))
+* **deps:** bump ws from 8.23.0 to 8.23.2 in /sdks/javascript/internal/environment_tests/test-deepagent-compat ([9010841](https://github.com/langchain-ai/langsmith-javascript/commit/9010841993b605083a055260746dfd0c923c7280))
+* **deps:** bump ws from 8.23.0 to 8.23.2 in /sdks/javascript/internal/environment_tests/test-exports-vite ([b761418](https://github.com/langchain-ai/langsmith-javascript/commit/b761418cc29c8322902804a7c4fd96fb2b87bdd7))
+* **deps:** bump ws from 8.23.0 to 8.23.2 in /sdks/javascript/internal/environment_tests/test-exports-webpack ([590a075](https://github.com/langchain-ai/langsmith-javascript/commit/590a075642265cc466ffcd6a173f4110e8faaf6d))
+* **deps:** deduplicate compatible pnpm resolutions across four workspaces ([576123d](https://github.com/langchain-ai/langsmith-javascript/commit/576123dbe45f555160d9bb8b22f939ead57e32e9))
+* **deps:** remove unused JavaScript SDK development dependencies ([3d4c87b](https://github.com/langchain-ai/langsmith-javascript/commit/3d4c87b4f7b9e50975402c5f685f91b0f65fddac))
+* **deps:** trim transitive dependencies with Socket overrides ([7789f27](https://github.com/langchain-ai/langsmith-javascript/commit/7789f27036bc5ab43074f4347c92654e8466d0f8))
+* **sdks:** bump ws in /sdks/javascript/internal/environment_tests/test-exports-metro ([424103c](https://github.com/langchain-ai/langsmith-javascript/commit/424103cdbe0e0cc10920e78ccbdfa2327f53a51c))
+
 ## [0.16.3](https://github.com/langchain-ai/langsmith-javascript/compare/v0.16.2...v0.16.3) (2026-12-29)
 
 
