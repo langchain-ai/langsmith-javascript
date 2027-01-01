@@ -3,7 +3,11 @@ import { createGeminiUsageMetadata } from "../wrappers/gemini.utils.js";
 import { wrapGemini } from "../wrappers/gemini.js";
 import { mockClient } from "./utils/vitest_mock_client.js";
 import { getAssumedTreeFromCalls } from "./utils/tree.js";
-import type { GenerateContentParameters, UsageMetadata } from "@google/genai";
+import type {
+  GenerateContentParameters,
+  GenerateContentResponseUsageMetadata,
+  UsageMetadata,
+} from "@google/genai";
 
 describe("wrapGemini inputs", () => {
   it("logs model turns with the assistant role", async () => {
@@ -206,5 +210,150 @@ describe("create usage metadata", () => {
         over_200k: undefined,
       },
     });
+  });
+
+  it("includes thinking tokens in output_tokens for GenerateContent responses", () => {
+    const usage: GenerateContentResponseUsageMetadata = {
+      promptTokenCount: 5,
+      candidatesTokenCount: 1,
+      thoughtsTokenCount: 16,
+      totalTokenCount: 22,
+    };
+
+    const result = createGeminiUsageMetadata(usage);
+
+    expect(result).toEqual({
+      input_tokens: 5,
+      output_tokens: 17,
+      total_tokens: 22,
+      input_token_details: {
+        cache_read: undefined,
+        cache_read_over_200k: undefined,
+        over_200k: 0,
+      },
+      output_token_details: {
+        reasoning: 16,
+        over_200k: 0,
+      },
+    });
+  });
+
+  it("includes thinking tokens in over_200k output detail and fallback total_tokens", () => {
+    const usage: GenerateContentResponseUsageMetadata = {
+      promptTokenCount: 100,
+      candidatesTokenCount: 150_000,
+      thoughtsTokenCount: 80_000,
+      toolUsePromptTokenCount: 25,
+    };
+
+    const result = createGeminiUsageMetadata(usage);
+
+    expect(result).toEqual({
+      input_tokens: 100,
+      output_tokens: 230_000,
+      total_tokens: 230_125,
+      input_token_details: {
+        cache_read: undefined,
+        cache_read_over_200k: undefined,
+        over_200k: 0,
+      },
+      output_token_details: {
+        reasoning: 80_000,
+        over_200k: 30_000,
+      },
+    });
+  });
+
+  it("handles thoughtsTokenCount when candidatesTokenCount is absent", () => {
+    const usage: GenerateContentResponseUsageMetadata = {
+      promptTokenCount: 5,
+      thoughtsTokenCount: 16,
+      totalTokenCount: 21,
+    };
+
+    const result = createGeminiUsageMetadata(usage);
+
+    expect(result).toEqual({
+      input_tokens: 5,
+      output_tokens: 16,
+      total_tokens: 21,
+      input_token_details: {
+        cache_read: undefined,
+        cache_read_over_200k: undefined,
+        over_200k: 0,
+      },
+      output_token_details: {
+        reasoning: 16,
+        over_200k: 0,
+      },
+    });
+  });
+});
+
+describe("wrapGemini usage_metadata", () => {
+  it("records thinking tokens in output_tokens for generateContent and generateContentStream", async () => {
+    const { client, callSpy } = mockClient();
+    const usageMetadata: GenerateContentResponseUsageMetadata = {
+      promptTokenCount: 5,
+      candidatesTokenCount: 1,
+      thoughtsTokenCount: 16,
+      totalTokenCount: 22,
+    };
+    const response = {
+      candidates: [
+        {
+          content: { role: "model", parts: [{ text: "Paris" }] },
+          finishReason: "STOP",
+        },
+      ],
+      usageMetadata,
+    };
+
+    const gemini = wrapGemini(
+      {
+        models: {
+          generateContent: async (_params: GenerateContentParameters) =>
+            response,
+          generateContentStream: async (_params: GenerateContentParameters) =>
+            (async function* () {
+              yield response;
+            })(),
+        },
+      },
+      { client, tracingEnabled: true },
+    );
+
+    await gemini.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: "hi",
+    });
+
+    const stream = await gemini.models.generateContentStream({
+      model: "gemini-2.5-flash",
+      contents: "hi",
+    });
+    for await (const _chunk of stream) {
+      // drain stream
+    }
+
+    const tree = await getAssumedTreeFromCalls(callSpy.mock.calls, client);
+    const expectedUsage = {
+      input_tokens: 5,
+      output_tokens: 17,
+      total_tokens: 22,
+      input_token_details: {
+        over_200k: 0,
+      },
+      output_token_details: {
+        reasoning: 16,
+        over_200k: 0,
+      },
+    };
+    expect(
+      tree.data["ChatGoogleGenerativeAI:0"].outputs?.usage_metadata,
+    ).toEqual(expectedUsage);
+    expect(
+      tree.data["ChatGoogleGenerativeAI:1"].outputs?.usage_metadata,
+    ).toEqual(expectedUsage);
   });
 });
