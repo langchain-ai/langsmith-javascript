@@ -352,6 +352,9 @@ export class SerializeWorker {
           const p = this.pending.get(msg.id);
           if (!p) return;
           this.pending.delete(msg.id);
+          if (this.pending.size === 0) {
+            worker.unref();
+          }
           if (msg.error) {
             p.reject(new Error(msg.error));
           } else if (msg.bytes && typeof msg.length === "number") {
@@ -408,10 +411,19 @@ export class SerializeWorker {
     const snapshot = applyToJSON(payload);
     const id = this.nextId++;
     return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+      const worker = this.worker;
+      if (worker === null) {
+        reject(new Error("worker unavailable"));
+        return;
+      }
       this.pending.set(id, { resolve, reject });
+      // Keep the process alive while serialization is in flight (#106).
+      if (this.pending.size === 1) {
+        worker.ref();
+      }
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (this.worker as any).postMessage({
+        (worker as any).postMessage({
           id,
           op: "serialize",
           payload: snapshot,
@@ -420,6 +432,9 @@ export class SerializeWorker {
         // postMessage throws synchronously for DataCloneError, unclonable
         // values, detached buffers, etc.
         this.pending.delete(id);
+        if (this.pending.size === 0) {
+          worker.unref();
+        }
         reject(e as Error);
       }
     });

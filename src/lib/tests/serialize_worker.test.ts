@@ -1,4 +1,6 @@
 /* eslint-disable no-process-env */
+import { jest } from "@jest/globals";
+import { Worker as NodeWorker } from "node:worker_threads";
 import { SerializeWorker } from "../utils/serialize_worker.js";
 import { serialize } from "../utils/fast-safe-stringify/index.js";
 import { HumanMessage } from "@langchain/core/messages";
@@ -268,5 +270,42 @@ describe("SerializeWorker", () => {
       }
     }
     expect(mismatches).toEqual([]);
+  });
+
+  test("refs the worker while serializations are pending and unrefs when idle", async () => {
+    const events: string[] = [];
+    const origRef = NodeWorker.prototype.ref;
+    const origUnref = NodeWorker.prototype.unref;
+    const refSpy = jest
+      .spyOn(NodeWorker.prototype, "ref")
+      .mockImplementation(function (this: NodeWorker) {
+        events.push("ref");
+        return origRef.call(this);
+      });
+    const unrefSpy = jest
+      .spyOn(NodeWorker.prototype, "unref")
+      .mockImplementation(function (this: NodeWorker) {
+        events.push("unref");
+        return origUnref.call(this);
+      });
+
+    try {
+      // Single request: unref on start, ref on submit, unref on settle.
+      await serializeToText({ text: "x".repeat(70 * 1024) });
+      expect(events).toEqual(["unref", "ref", "unref"]);
+
+      // Concurrent requests: ref once (0->1), unref once (1->0).
+      events.length = 0;
+      await Promise.all([serializeToText({ a: 1 }), serializeToText({ b: 2 })]);
+      expect(events).toEqual(["ref", "unref"]);
+
+      // Synchronous DataCloneError: ref is balanced by unref.
+      events.length = 0;
+      await expect(worker.serialize({ fn: () => 42 })).rejects.toThrow();
+      expect(events).toEqual(["ref", "unref"]);
+    } finally {
+      refSpy.mockRestore();
+      unrefSpy.mockRestore();
+    }
   });
 });
